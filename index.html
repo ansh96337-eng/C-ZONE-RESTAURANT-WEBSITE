@@ -7,76 +7,95 @@
 <title>C ZONE RESTURANT</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f5f5f5;color:#222;font-family:Arial,sans-serif}
-header{background:#171717;color:white;padding:22px 15px;text-align:center}
-header h1{margin:0;color:#ffb000;font-size:27px}
-header p{margin:7px 0 0;color:#ddd}
-.container{max-width:850px;margin:auto;padding:15px}
-.section{background:white;padding:16px;border-radius:12px;margin:15px 0;box-shadow:0 2px 9px #00000010}
-h2{font-size:19px;margin-top:0}
-.tables{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.table-btn{padding:13px 3px;border:1px solid #ddd;border-radius:8px;background:white}
-.table-btn.selected{background:#171717;color:#ffb000;border:2px solid #ffb000}
-input{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:7px 0;font-size:15px}
-.menu-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:13px 0}
-.menu-item:last-child{border:0}
-.menu-item p{margin:5px 0;color:#777;font-size:13px}
+body{margin:0;font-family:Arial;background:#f4f4f4;color:#222}
+header{background:#171717;color:white;padding:18px;text-align:center}
+header h1{margin:0}
+nav{text-align:center;padding:12px;background:white}
+button{border:0;border-radius:7px;padding:11px 15px;background:#e87518;color:white;font-weight:bold;cursor:pointer;margin:4px}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
+.container{max-width:750px;margin:auto;padding:15px}
+.card{background:white;padding:15px;margin:12px 0;border-radius:10px;box-shadow:0 2px 7px #ddd}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
 .price{font-weight:bold}
-button{cursor:pointer}
-.add{background:#171717;color:#ffb000;border:0;border-radius:7px;padding:10px 13px}
-.cart-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eee}
-.qty button{padding:5px 10px;border:0;background:#eee;border-radius:5px}
-.primary{width:100%;padding:14px;background:#e99b00;color:#171717;border:0;border-radius:8px;font-weight:bold;font-size:16px;margin-top:12px}
-.primary:disabled{opacity:.5}
-#status{text-align:center;padding:10px;font-size:14px}
-footer{text-align:center;color:#777;padding:20px;font-size:13px}
+.hidden{display:none}
+.green{background:#168447}
+.red{background:#b83232}
+h2{color:#d76512}
 </style>
 </head>
 <body>
 
 <header>
 <h1>C ZONE RESTURANT</h1>
-<p>Fresh Food • Great Taste • Happy Moments</p>
+<p>Online Food Ordering</p>
 </header>
 
-<div class="container">
+<nav>
+<button id="customerBtn">Customer Menu</button>
+<button id="adminBtn">Admin Login</button>
+</nav>
 
-<div class="section">
-<h2>1. Select Your Table</h2>
-<div class="tables" id="tables"></div>
-<p id="tableStatus">Please select your table.</p>
+<main class="container">
+
+<section id="customer">
+<div class="card">
+<h2>Select Table</h2>
+<select id="table">
+<option value="">Select Table</option>
+</select>
+<input id="customerName" placeholder="Customer Name">
+<input id="customerPhone" placeholder="Phone Number">
 </div>
 
-<div class="section">
-<h2>2. Customer Details</h2>
-<input id="customerName" placeholder="Enter your name">
-<input id="customerPhone" type="tel" placeholder="Mobile number (optional)">
-</div>
-
-<div class="section">
-<h2>3. Our Food Menu</h2>
+<div class="card">
+<h2>Food Menu</h2>
 <div id="menu"></div>
 </div>
 
-<div class="section">
-<h2>4. Your Cart</h2>
-<div id="cart"><p>Your cart is empty.</p></div>
+<div class="card">
+<h2>Your Cart</h2>
+<div id="cart">Cart is empty</div>
 <h3 id="total">Total: ₹0</h3>
-<button class="primary" id="placeOrder">PLACE ORDER</button>
-<div id="status"></div>
+<button id="placeOrder">PLACE ORDER</button>
+<p id="message"></p>
 </div>
+</section>
 
+<section id="login" class="hidden">
+<div class="card">
+<h2>Admin Login</h2>
+<input id="adminEmail" type="email" placeholder="Admin Email">
+<input id="adminPassword" type="password" placeholder="Admin Password">
+<button id="loginBtn">LOGIN</button>
+<p id="loginMessage"></p>
 </div>
+</section>
 
-<footer>© C ZONE RESTURANT</footer>
+<section id="dashboard" class="hidden">
+<div class="card">
+<h2>Admin Dashboard</h2>
+<p id="adminName"></p>
+<h3 id="sales">Today's Sales: ₹0</h3>
+<h3 id="orderCount">Total Orders: 0</h3>
+<button id="logoutBtn" class="red">LOGOUT</button>
+</div>
+<div id="orders"></div>
+</section>
+
+</main>
 
 <script type="module">
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 
 import {
- getFirestore, collection, addDoc, serverTimestamp
+ getFirestore, collection, addDoc, serverTimestamp,
+ onSnapshot, doc, updateDoc
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+import {
+ getAuth, signInWithEmailAndPassword,
+ onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
@@ -90,173 +109,223 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
 
-const menuItems = [
- {id:1,name:"Veg Burger",price:79,category:"Fast Food"},
- {id:2,name:"Cheese Burger",price:119,category:"Fast Food"},
- {id:3,name:"French Fries",price:89,category:"Snacks"},
- {id:4,name:"Veg Pizza",price:149,category:"Pizza"},
- {id:5,name:"Cheese Pizza",price:199,category:"Pizza"},
- {id:6,name:"Veg Sandwich",price:89,category:"Snacks"},
- {id:7,name:"Paneer Roll",price:99,category:"Rolls"},
- {id:8,name:"Cold Coffee",price:79,category:"Drinks"},
- {id:9,name:"Masala Tea",price:25,category:"Drinks"},
- {id:10,name:"Water Bottle",price:20,category:"Drinks"}
+const foods = [
+ ["Veg Burger",79],
+ ["Cheese Burger",119],
+ ["French Fries",89],
+ ["Veg Pizza",149],
+ ["Cheese Pizza",199],
+ ["Veg Sandwich",89],
+ ["Paneer Roll",99],
+ ["Cold Coffee",79],
+ ["Masala Tea",25],
+ ["Water Bottle",20]
 ];
 
-let selectedTable = null;
-let cart = {};
+let cart = [];
+let unsubscribeOrders = null;
+let allOrders = [];
 
-const tablesDiv = document.getElementById("tables");
+const $ = id => document.getElementById(id);
 
 for(let i=1;i<=10;i++){
- const btn=document.createElement("button");
- btn.className="table-btn";
- btn.textContent="Table "+i;
- btn.onclick=()=>{
-  selectedTable=i;
-  document.querySelectorAll(".table-btn").forEach(b=>b.classList.remove("selected"));
-  btn.classList.add("selected");
-  document.getElementById("tableStatus").textContent="Selected: Table "+i;
- };
- tablesDiv.appendChild(btn);
+ $("table").add(new Option("Table "+i,i));
 }
 
-function showMenu(){
- const menu=document.getElementById("menu");
- menu.innerHTML="";
- menuItems.forEach(item=>{
-  const div=document.createElement("div");
-  div.className="menu-item";
-  const info=document.createElement("div");
-  const name=document.createElement("strong");
-  name.textContent=item.name;
-  const category=document.createElement("p");
-  category.textContent=item.category;
-  const price=document.createElement("div");
-  price.className="price";
-  price.textContent="₹"+item.price;
-  info.append(name,category,price);
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
 
-  const btn=document.createElement("button");
-  btn.className="add";
-  btn.textContent="ADD +";
-  btn.onclick=()=>addToCart(item.id);
-
-  div.append(info,btn);
-  menu.appendChild(div);
+function show(section){
+ ["customer","login","dashboard"].forEach(id=>{
+  $(id).classList.toggle("hidden",id!==section);
  });
 }
 
-function addToCart(id){
- cart[id]=(cart[id]||0)+1;
- showCart();
-}
+$("customerBtn").onclick=()=>show("customer");
+$("adminBtn").onclick=()=>show(auth.currentUser?"dashboard":"login");
 
-function changeQty(id,amount){
- cart[id]=(cart[id]||0)+amount;
- if(cart[id]<=0)delete cart[id];
- showCart();
-}
+$("menu").innerHTML=foods.map((f,i)=>`
+ <div class="item">
+ <span>${f[0]} <b class="price">₹${f[1]}</b></span>
+ <button data-add="${i}">ADD</button>
+ </div>
+`).join("");
 
-function showCart(){
- const box=document.getElementById("cart");
- box.innerHTML="";
- let total=0;
- let count=0;
+$("menu").addEventListener("click",e=>{
+ const i=e.target.dataset.add;
+ if(i===undefined)return;
+ const food=foods[Number(i)];
+ const existing=cart.find(x=>x.name===food[0]);
+ if(existing)existing.quantity++;
+ else cart.push({name:food[0],price:food[1],quantity:1});
+ renderCart();
+});
 
- menuItems.forEach(item=>{
-  const qty=cart[item.id]||0;
-  if(!qty)return;
-  count+=qty;
-  total+=qty*item.price;
-
-  const row=document.createElement("div");
-  row.className="cart-row";
-
-  const name=document.createElement("span");
-  name.textContent=item.name+" - ₹"+item.price;
-
-  const controls=document.createElement("span");
-  controls.className="qty";
-
-  const minus=document.createElement("button");
-  minus.textContent="-";
-  minus.onclick=()=>changeQty(item.id,-1);
-
-  const number=document.createElement("strong");
-  number.textContent=" "+qty+" ";
-
-  const plus=document.createElement("button");
-  plus.textContent="+";
-  plus.onclick=()=>changeQty(item.id,1);
-
-  controls.append(minus,number,plus);
-  row.append(name,controls);
-  box.appendChild(row);
- });
-
- if(count===0)box.innerHTML="<p>Your cart is empty.</p>";
- document.getElementById("total").textContent="Total: ₹"+total;
-}
-
-showMenu();
-showCart();
-
-document.getElementById("placeOrder").onclick=async()=>{
- const status=document.getElementById("status");
- const name=document.getElementById("customerName").value.trim();
- const phone=document.getElementById("customerPhone").value.trim();
-
- if(!selectedTable){
-  status.textContent="Please select a table.";
+function renderCart(){
+ if(!cart.length){
+  $("cart").textContent="Cart is empty";
+  $("total").textContent="Total: ₹0";
   return;
  }
- if(!name){
-  status.textContent="Please enter your name.";
-  return;
- }
- const items=menuItems
-  .filter(item=>cart[item.id])
-  .map(item=>({
-   name:item.name,
-   price:item.price,
-   quantity:cart[item.id]
-  }));
+ $("cart").innerHTML=cart.map((x,i)=>`
+ <div class="item">
+ <span>${escapeHTML(x.name)} × ${x.quantity}</span>
+ <span>
+ ₹${x.price*x.quantity}
+ <button data-remove="${i}" class="red">−</button>
+ <button data-more="${i}">+</button>
+ </span>
+ </div>
+ `).join("");
+ const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+ $("total").textContent="Total: ₹"+total;
+}
 
- if(items.length===0){
-  status.textContent="Please add food to your cart.";
+$("cart").addEventListener("click",e=>{
+ if(e.target.dataset.remove!==undefined){
+  const i=Number(e.target.dataset.remove);
+  cart[i].quantity--;
+  if(cart[i].quantity<=0)cart.splice(i,1);
+  renderCart();
+ }
+ if(e.target.dataset.more!==undefined){
+  cart[Number(e.target.dataset.more)].quantity++;
+  renderCart();
+ }
+});
+
+$("placeOrder").onclick=async()=>{
+ const name=$("customerName").value.trim();
+ const phone=$("customerPhone").value.trim();
+ const table=Number($("table").value);
+
+ if(!name||!table||!cart.length){
+  $("message").textContent="Please enter name, select table and add food.";
   return;
  }
 
- const total=items.reduce((sum,item)=>sum+item.price*item.quantity,0);
- const btn=document.getElementById("placeOrder");
- btn.disabled=true;
- status.textContent="Placing your order...";
+ const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+
+ $("placeOrder").disabled=true;
+ $("message").textContent="Placing order...";
 
  try{
-  const doc=await addDoc(collection(db,"orders"),{
+  await addDoc(collection(db,"orders"),{
    customerName:name,
    customerPhone:phone,
-   table:selectedTable,
-   items:items,
+   table:table,
+   items:cart.map(x=>({...x})),
    total:total,
    status:"New",
    createdAt:serverTimestamp()
   });
 
-  status.textContent="Order placed successfully! Order ID: "+doc.id;
-  cart={};
-  showCart();
-  document.getElementById("customerName").value="";
-  document.getElementById("customerPhone").value="";
+  cart=[];
+  renderCart();
+  $("customerName").value="";
+  $("customerPhone").value="";
+  $("table").value="";
+  $("message").textContent="Order placed successfully!";
  }catch(error){
-  console.error(error);
-  status.textContent="Order failed: "+error.message;
- }finally{
-  btn.disabled=false;
+  $("message").textContent="Error: "+error.message;
+ }
+ $("placeOrder").disabled=false;
+};
+
+$("loginBtn").onclick=async()=>{
+ const email=$("adminEmail").value.trim();
+ const password=$("adminPassword").value;
+
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+  $("loginMessage").textContent="Login successful";
+ }catch(error){
+  $("loginMessage").textContent="Login failed: "+error.message;
  }
 };
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  show("dashboard");
+  $("adminName").textContent="Logged in as: "+user.email;
+  listenOrders();
+ }else{
+  if(unsubscribeOrders){
+   unsubscribeOrders();
+   unsubscribeOrders=null;
+  }
+  allOrders=[];
+  if(!$("login").classList.contains("hidden"))show("login");
+  else show("customer");
+ }
+});
+
+$("logoutBtn").onclick=()=>signOut(auth);
+
+function listenOrders(){
+ if(unsubscribeOrders)return;
+
+ unsubscribeOrders=onSnapshot(collection(db,"orders"),snapshot=>{
+  allOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  allOrders.sort((a,b)=>{
+   const ta=a.createdAt?.toMillis?.()||0;
+   const tb=b.createdAt?.toMillis?.()||0;
+   return tb-ta;
+  });
+  renderOrders();
+ },error=>{
+  $("orders").textContent="Error loading orders: "+error.message;
+ });
+}
+
+function renderOrders(){
+ const today=new Date().toDateString();
+ const todayOrders=allOrders.filter(o=>
+  o.createdAt?.toDate?.().toDateString()===today
+ );
+
+ const sales=todayOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
+
+ $("sales").textContent="Today's Sales: ₹"+sales;
+ $("orderCount").textContent="Total Orders: "+allOrders.length;
+
+ if(!allOrders.length){
+  $("orders").innerHTML="<div class='card'>No orders yet.</div>";
+  return;
+ }
+
+ $("orders").innerHTML=allOrders.map(o=>`
+ <div class="card">
+ <h3>Table ${escapeHTML(o.table)}</h3>
+ <p><b>Customer:</b> ${escapeHTML(o.customerName)}</p>
+ <p><b>Phone:</b> ${escapeHTML(o.customerPhone)}</p>
+ <p><b>Items:</b></p>
+ ${Array.isArray(o.items)?o.items.map(x=>
+  `<p>${escapeHTML(x.name)} × ${escapeHTML(x.quantity)} — ₹${Number(x.price)*Number(x.quantity)}</p>`
+ ).join(""):""}
+ <h3>Total: ₹${Number(o.total)||0}</h3>
+ <p><b>Status:</b> ${escapeHTML(o.status)}</p>
+ ${o.status==="New"?`<button data-status="Accepted" data-id="${o.id}">ACCEPT ORDER</button>`:""}
+ ${o.status!=="Completed"?`<button class="green" data-status="Completed" data-id="${o.id}">COMPLETE ORDER</button>`:""}
+ </div>
+ `).join("");
+}
+
+$("orders").addEventListener("click",async e=>{
+ const id=e.target.dataset.id;
+ const status=e.target.dataset.status;
+ if(!id||!status)return;
+ try{
+  await updateDoc(doc(db,"orders",id),{status:status});
+ }catch(error){
+  alert("Could not update order: "+error.message);
+ }
+});
 </script>
 </body>
 </html>
