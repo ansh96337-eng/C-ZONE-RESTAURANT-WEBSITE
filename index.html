@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C ZONE RESTURANT</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#111;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#201a14;
+ text-align:center;
+ padding:28px 12px;
+ border-bottom:2px solid #d69b42;
+}
+header h1{color:#eeb653;font-size:28px}
+header p{color:#ccc}
+main{padding:16px;max-width:650px;margin:auto}
+h2{color:#eeb653}
+.menu{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:13px;
+}
+.card{
+ background:#252525;
+ border-radius:13px;
+ overflow:hidden;
+}
+.card img{
+ width:100%;
+ height:125px;
+ object-fit:cover;
+}
+.info{padding:11px}
+.info h3{margin:5px 0}
+.price{color:#eeb653;font-weight:bold}
+button{
+ background:#eeb653;
+ border:0;
+ border-radius:7px;
+ padding:10px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.card button{width:100%}
+.cart{
+ background:#252525;
+ padding:16px;
+ margin-top:22px;
+ border-radius:12px;
+}
+.cart-item{
+ display:flex;
+ justify-content:space-between;
+ padding:8px 0;
+ border-bottom:1px solid #444;
+}
+#total{color:#eeb653}
+@media(max-width:360px){
+ .menu{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1> C ZONE RESTURANT </h1>
+<p>Delicious Food • Fresh Taste • Best Quality</p>
+</header>
+
+<main>
+<h2 id="table">Our Menu</h2>
+<div class="menu" id="menu"></div>
+
+<div class="cart">
+<h2>🛒 Your Cart</h2>
+<div id="cart">Your cart is empty</div>
+<h3 id="total">Total: ₹0</h3>
+<button onclick="clearCart()">Clear Cart</button>
+</div>
+</main>
+
+<script>
+const params=new URLSearchParams(location.search);
+const table=params.get('table')||'Not Selected';
+document.getElementById('table').innerText=
+'Menu • Table '+table;
+
+const foods=[
+ {
+ name:'Veg Burger',
+ price:99,
+ image:'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500'
+ },
+ {
+ name:'Paneer Pizza',
+ price:199,
+ image:'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500'
+ },
+ {
+ name:'French Fries',
+ price:79,
+ image:'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500'
+ },
+ {
+ name:'Sandwich',
+ price:89,
+ image:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500'
+ },
+ {
+ name:'Pasta',
+ price:149,
+ image:'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=500'
+ },
+ {
+ name:'Cold Coffee',
+ price:99,
+ image:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=500'
+ }
+];
+
+let cart=[];
+
+function showMenu(){
+ document.getElementById('menu').innerHTML=
+ foods.map((f,i)=>`
+ <div class="card">
+ <img src="${f.image}" alt="${f.name}">
+ <div class="info">
+ <h3>${f.name}</h3>
+ <p class="price">₹${f.price}</p>
+ <button onclick="add(${i})">ADD +</button>
+ </div>
+ </div>`).join('');
+}
+
+function add(i){
+ cart.push(foods[i]);
+ showCart();
+}
+
+function showCart(){
+ document.getElementById('cart').innerHTML=
+ cart.length?cart.map((f,i)=>`
+ <div class="cart-item">
+ <span>${f.name}</span>
+ <span>₹${f.price}
+ <button onclick="removeItem(${i})">×</button></span>
+ </div>`).join(''):'Your cart is empty';
+
+ document.getElementById('total').innerText=
+ 'Total: ₹'+cart.reduce((s,f)=>s+f.price,0);
+}
+
+function removeItem(i){
+ cart.splice(i,1);
+ showCart();
+}
+
+function clearCart(){
+ cart=[];
+ showCart();
+}
+
+showMenu();
+</script>
+</body>
+</html>
