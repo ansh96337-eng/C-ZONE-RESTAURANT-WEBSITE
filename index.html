@@ -1,120 +1,153 @@
 
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>C ZONE RESTURANT</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#111;color:white;font-family:Arial}
-header{text-align:center;padding:25px;background:#211a13;border-bottom:2px solid #eeb653}
-header h1{color:#eeb653}
-main{max-width:700px;margin:auto;padding:15px}
-select{padding:13px;background:#292929;color:white;border:1px solid #eeb653;border-radius:8px;width:100%;font-size:16px}
-h2{color:#eeb653}
-.categories{display:flex;gap:8px;overflow:auto;margin:15px 0}
-.categories button{white-space:nowrap}
-button{background:#eeb653;border:0;border-radius:7px;padding:10px;font-weight:bold}
-.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:#252525;border-radius:12px;overflow:hidden}
-.card img{width:100%;height:125px;object-fit:cover}
-.info{padding:10px}
-.info h3{margin:5px 0}
-.price{color:#eeb653;font-weight:bold}
-.info button{width:100%}
-.cart{background:#252525;padding:15px;margin-top:22px;border-radius:12px}
-.cart-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #444}
-.qty button{padding:5px 9px}
-#total{color:#eeb653}
-@media(max-width:350px){.menu{grid-template-columns:1fr}}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{background:#1c1c1c;padding:22px;text-align:center;border-bottom:2px solid #d6a84b}
+h1{color:#e5b957;margin:0}
+header p{color:#ddd;margin:8px 0 0}
+main{padding:16px;max-width:750px;margin:auto}
+.panel{background:#202020;padding:16px;border-radius:14px;margin-bottom:18px}
+label{display:block;margin-bottom:10px;font-weight:bold}
+select,button{padding:12px;border:0;border-radius:8px;font-size:16px}
+select{width:100%;background:#fff;color:#111}
+.categories{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.categories button{background:#333;color:white}
+.categories button.active{background:#d6a84b;color:#111}
+.item{display:flex;gap:12px;background:#202020;padding:12px;border-radius:12px;margin:12px 0;align-items:center}
+.item img{width:105px;height:100px;object-fit:cover;border-radius:9px}
+.details{flex:1}
+.details h3{margin:0 0 8px}
+.price{color:#e5b957;font-weight:bold}
+.add{background:#d6a84b;color:#111;font-weight:bold;margin-top:8px}
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #444}
+.qty button{padding:5px 10px;background:#444;color:white}
+.total{font-size:21px;color:#e5b957;font-weight:bold;margin-top:15px}
 </style>
 </head>
 <body>
 <header>
 <h1>C ZONE RESTURANT</h1>
-<p>Delicious Food • Fresh Taste • Best Quality</p>
+<p>Delicious Food • Happy Moments</p>
 </header>
 <main>
-<h2>Select Your Table</h2>
+<section class="panel">
+<label for="table">Select Your Table</label>
 <select id="table">
-<option value="">Choose Table</option>
+<option value="">-- Select Table --</option>
+<option value="1">Table 1</option>
+<option value="2">Table 2</option>
+<option value="3">Table 3</option>
+<option value="4">Table 4</option>
+<option value="5">Table 5</option>
+<option value="6">Table 6</option>
+<option value="7">Table 7</option>
+<option value="8">Table 8</option>
+<option value="9">Table 9</option>
+<option value="10">Table 10</option>
 </select>
+<p id="status">Table Not Selected</p>
+</section>
 
 <h2>Our Menu</h2>
-<div class="categories" id="categories"></div>
-<div class="menu" id="menu"></div>
-
-<div class="cart">
-<h2>🛒 Your Cart</h2>
-<div id="cart">Your cart is empty</div>
-<h3 id="total">Total: ₹0</h3>
-<button onclick="clearCart()">Clear Cart</button>
+<div class="categories" id="categories">
+<button class="active" data-cat="All">All</button>
+<button data-cat="Burger">Burger</button>
+<button data-cat="Pizza">Pizza</button>
+<button data-cat="Snacks">Snacks</button>
+<button data-cat="Drinks">Drinks</button>
 </div>
+<div id="menu"></div>
+
+<section class="panel">
+<h2>Your Cart</h2>
+<div id="cart">Your cart is empty.</div>
+<div class="total" id="total">Total: ₹0</div>
+<button class="add" onclick="placeOrder()">Place Order</button>
+<p id="orderMessage"></p>
+</section>
 </main>
+
 <script>
-const table=document.getElementById('table');
-for(let i=1;i<=10;i++){
- let o=document.createElement('option');
- o.value=i;o.textContent='Table '+i;table.appendChild(o);
-}
 const foods=[
-{name:'Veg Burger',price:99,cat:'Burger',img:'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500'},
-{name:'Cheese Burger',price:129,cat:'Burger',img:'https://images.unsplash.com/photo-1553979459-d2229ba7433a?w=500'},
-{name:'Paneer Pizza',price:199,cat:'Pizza',img:'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500'},
-{name:'Margherita Pizza',price:179,cat:'Pizza',img:'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=500'},
-{name:'French Fries',price:79,cat:'Snacks',img:'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500'},
-{name:'Sandwich',price:89,cat:'Snacks',img:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500'},
-{name:'Pasta',price:149,cat:'Snacks',img:'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=500'},
-{name:'Cold Coffee',price:99,cat:'Drinks',img:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=500'}
+{name:"Veg Burger",price:99,cat:"Burger",img:"https://images.unsplash.com/photo-1550317138-10000687a72b?w=500"},
+{name:"Cheese Burger",price:129,cat:"Burger",img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500"},
+{name:"Paneer Pizza",price:199,cat:"Pizza",img:"https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500"},
+{name:"Margherita Pizza",price:179,cat:"Pizza",img:"https://images.unsplash.com/photo-1579751626657-72bc17010498?w=500"},
+{name:"French Fries",price:79,cat:"Snacks",img:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500"},
+{name:"Sandwich",price:89,cat:"Snacks",img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500"},
+{name:"Pasta",price:149,cat:"Snacks",img:"https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=500"},
+{name:"Cold Coffee",price:99,cat:"Drinks",img:"https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=500"}
 ];
-let cart=[];
-let category='All';
-function showCategories(){
-let cats=['All',...new Set(foods.map(f=>f.cat))];
-document.getElementById('categories').innerHTML=cats.map(c=>
-`<button onclick="filter('${c}')">${c}</button>`).join('');
+let cart={};
+const menu=document.getElementById("menu");
+const cartBox=document.getElementById("cart");
+const totalBox=document.getElementById("total");
+
+function showMenu(category="All"){
+menu.innerHTML="";
+foods.filter(f=>category==="All"||f.cat===category).forEach(f=>{
+const div=document.createElement("div");
+div.className="item";
+div.innerHTML=`<img src="${f.img}" alt="${f.name}"><div class="details"><h3>${f.name}</h3><div class="price">₹${f.price}</div><button class="add">Add to Cart</button></div>`;
+div.querySelector("button").onclick=()=>addItem(f.name);
+menu.appendChild(div);
+});
 }
-function filter(c){category=c;showMenu();}
-function showMenu(){
-document.getElementById('menu').innerHTML=foods
-.filter(f=>category==='All'||f.cat===category)
-.map(f=>`<div class="card">
-<img src="${f.img}" alt="${f.name}">
-<div class="info"><h3>${f.name}</h3>
-<p class="price">₹${f.price}</p>
-<button onclick="add('${f.name}')">ADD +</button>
-</div></div>`).join('');
-}
-function add(name){
-let f=foods.find(x=>x.name===name);
-let item=cart.find(x=>x.name===name);
-if(item)item.qty++;else cart.push({...f,qty:1});
+function addItem(name){
+cart[name]=(cart[name]||0)+1;
 showCart();
 }
-function change(name,n){
-let item=cart.find(x=>x.name===name);
-if(!item)return;
-item.qty+=n;
-if(item.qty<=0)cart=cart.filter(x=>x.name!==name);
+function changeQty(name,change){
+cart[name]+=change;
+if(cart[name]<=0)delete cart[name];
 showCart();
 }
 function showCart(){
-document.getElementById('cart').innerHTML=cart.length?
-cart.map(f=>`<div class="cart-item">
-<span>${f.name}<br>₹${f.price} × ${f.qty}</span>
-<span class="qty">
-<button onclick="change('${f.name}',-1)">−</button>
-${f.qty}
-<button onclick="change('${f.name}',1)">+</button>
-</span></div>`).join(''):'Your cart is empty';
-document.getElementById('total').textContent='Total: ₹'+
-cart.reduce((s,f)=>s+f.price*f.qty,0);
+cartBox.innerHTML="";
+let total=0;
+const entries=Object.entries(cart);
+if(!entries.length)cartBox.textContent="Your cart is empty.";
+entries.forEach(([name,qty])=>{
+const food=foods.find(f=>f.name===name);
+total+=food.price*qty;
+const row=document.createElement("div");
+row.className="cart-row";
+row.innerHTML=`<span>${name} × ${qty}</span><span class="qty"><button>−</button> <button>+</button></span>`;
+row.querySelectorAll("button")[0].onclick=()=>changeQty(name,-1);
+row.querySelectorAll("button")[1].onclick=()=>changeQty(name,1);
+cartBox.appendChild(row);
+});
+totalBox.textContent="Total: ₹"+total;
 }
-function clearCart(){cart=[];showCart();}
-showCategories();showMenu();
+document.getElementById("table").addEventListener("change",function(){
+document.getElementById("status").textContent=this.value?"Selected: Table "+this.value:"Table Not Selected";
+});
+document.getElementById("categories").addEventListener("click",function(e){
+if(e.target.tagName!=="BUTTON")return;
+document.querySelectorAll(".categories button").forEach(b=>b.classList.remove("active"));
+e.target.classList.add("active");
+showMenu(e.target.dataset.cat);
+});
+function placeOrder(){
+const table=document.getElementById("table").value;
+if(!table){alert("Please select your table first.");return;}
+if(!Object.keys(cart).length){alert("Please add food to your cart.");return;}
+document.getElementById("orderMessage").textContent="Demo only: Table "+table+" order is not sent to the kitchen yet.";
+}
+showMenu();
+showCart();
 const params=new URLSearchParams(location.search);
-if(params.get('table'))table.value=params.get('table');
+const qrTable=params.get("table");
+if(qrTable && Number(qrTable)>=1 && Number(qrTable)<=10){
+document.getElementById("table").value=qrTable;
+document.getElementById("status").textContent="Selected: Table "+qrTable;
+}
 </script>
 </body>
 </html>
