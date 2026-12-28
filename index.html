@@ -7,147 +7,256 @@
 <title>C ZONE RESTURANT</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
-header{background:#1c1c1c;padding:22px;text-align:center;border-bottom:2px solid #d6a84b}
-h1{color:#e5b957;margin:0}
-header p{color:#ddd;margin:8px 0 0}
-main{padding:16px;max-width:750px;margin:auto}
-.panel{background:#202020;padding:16px;border-radius:14px;margin-bottom:18px}
-label{display:block;margin-bottom:10px;font-weight:bold}
-select,button{padding:12px;border:0;border-radius:8px;font-size:16px}
-select{width:100%;background:#fff;color:#111}
-.categories{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
-.categories button{background:#333;color:white}
-.categories button.active{background:#d6a84b;color:#111}
-.item{display:flex;gap:12px;background:#202020;padding:12px;border-radius:12px;margin:12px 0;align-items:center}
-.item img{width:105px;height:100px;object-fit:cover;border-radius:9px}
-.details{flex:1}
-.details h3{margin:0 0 8px}
-.price{color:#e5b957;font-weight:bold}
-.add{background:#d6a84b;color:#111;font-weight:bold;margin-top:8px}
-.cart-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #444}
-.qty button{padding:5px 10px;background:#444;color:white}
-.total{font-size:21px;color:#e5b957;font-weight:bold;margin-top:15px}
+body{margin:0;background:#f5f5f5;color:#222;font-family:Arial,sans-serif}
+header{background:#171717;color:white;padding:22px 15px;text-align:center}
+header h1{margin:0;color:#ffb000;font-size:27px}
+header p{margin:7px 0 0;color:#ddd}
+.container{max-width:850px;margin:auto;padding:15px}
+.section{background:white;padding:16px;border-radius:12px;margin:15px 0;box-shadow:0 2px 9px #00000010}
+h2{font-size:19px;margin-top:0}
+.tables{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.table-btn{padding:13px 3px;border:1px solid #ddd;border-radius:8px;background:white}
+.table-btn.selected{background:#171717;color:#ffb000;border:2px solid #ffb000}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:7px 0;font-size:15px}
+.menu-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:13px 0}
+.menu-item:last-child{border:0}
+.menu-item p{margin:5px 0;color:#777;font-size:13px}
+.price{font-weight:bold}
+button{cursor:pointer}
+.add{background:#171717;color:#ffb000;border:0;border-radius:7px;padding:10px 13px}
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eee}
+.qty button{padding:5px 10px;border:0;background:#eee;border-radius:5px}
+.primary{width:100%;padding:14px;background:#e99b00;color:#171717;border:0;border-radius:8px;font-weight:bold;font-size:16px;margin-top:12px}
+.primary:disabled{opacity:.5}
+#status{text-align:center;padding:10px;font-size:14px}
+footer{text-align:center;color:#777;padding:20px;font-size:13px}
 </style>
 </head>
 <body>
+
 <header>
 <h1>C ZONE RESTURANT</h1>
-<p>Delicious Food • Happy Moments</p>
+<p>Fresh Food • Great Taste • Happy Moments</p>
 </header>
-<main>
-<section class="panel">
-<label for="table">Select Your Table</label>
-<select id="table">
-<option value="">-- Select Table --</option>
-<option value="1">Table 1</option>
-<option value="2">Table 2</option>
-<option value="3">Table 3</option>
-<option value="4">Table 4</option>
-<option value="5">Table 5</option>
-<option value="6">Table 6</option>
-<option value="7">Table 7</option>
-<option value="8">Table 8</option>
-<option value="9">Table 9</option>
-<option value="10">Table 10</option>
-</select>
-<p id="status">Table Not Selected</p>
-</section>
 
-<h2>Our Menu</h2>
-<div class="categories" id="categories">
-<button class="active" data-cat="All">All</button>
-<button data-cat="Burger">Burger</button>
-<button data-cat="Pizza">Pizza</button>
-<button data-cat="Snacks">Snacks</button>
-<button data-cat="Drinks">Drinks</button>
+<div class="container">
+
+<div class="section">
+<h2>1. Select Your Table</h2>
+<div class="tables" id="tables"></div>
+<p id="tableStatus">Please select your table.</p>
 </div>
+
+<div class="section">
+<h2>2. Customer Details</h2>
+<input id="customerName" placeholder="Enter your name">
+<input id="customerPhone" type="tel" placeholder="Mobile number (optional)">
+</div>
+
+<div class="section">
+<h2>3. Our Food Menu</h2>
 <div id="menu"></div>
+</div>
 
-<section class="panel">
-<h2>Your Cart</h2>
-<div id="cart">Your cart is empty.</div>
-<div class="total" id="total">Total: ₹0</div>
-<button class="add" onclick="placeOrder()">Place Order</button>
-<p id="orderMessage"></p>
-</section>
-</main>
+<div class="section">
+<h2>4. Your Cart</h2>
+<div id="cart"><p>Your cart is empty.</p></div>
+<h3 id="total">Total: ₹0</h3>
+<button class="primary" id="placeOrder">PLACE ORDER</button>
+<div id="status"></div>
+</div>
 
-<script>
-const foods=[
-{name:"Veg Burger",price:99,cat:"Burger",img:"https://images.unsplash.com/photo-1550317138-10000687a72b?w=500"},
-{name:"Cheese Burger",price:129,cat:"Burger",img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500"},
-{name:"Paneer Pizza",price:199,cat:"Pizza",img:"https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500"},
-{name:"Margherita Pizza",price:179,cat:"Pizza",img:"https://images.unsplash.com/photo-1579751626657-72bc17010498?w=500"},
-{name:"French Fries",price:79,cat:"Snacks",img:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500"},
-{name:"Sandwich",price:89,cat:"Snacks",img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500"},
-{name:"Pasta",price:149,cat:"Snacks",img:"https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=500"},
-{name:"Cold Coffee",price:99,cat:"Drinks",img:"https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=500"}
+</div>
+
+<footer>© C ZONE RESTURANT</footer>
+
+<script type="module">
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getFirestore, collection, addDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
+ authDomain: "c-zone-resturant.firebaseapp.com",
+ projectId: "c-zone-resturant",
+ storageBucket: "c-zone-resturant.firebasestorage.app",
+ messagingSenderId: "132097193250",
+ appId: "1:132097193250:web:58f5fede8603ef7263217b",
+ measurementId: "G-455B17T0XY"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const menuItems = [
+ {id:1,name:"Veg Burger",price:79,category:"Fast Food"},
+ {id:2,name:"Cheese Burger",price:119,category:"Fast Food"},
+ {id:3,name:"French Fries",price:89,category:"Snacks"},
+ {id:4,name:"Veg Pizza",price:149,category:"Pizza"},
+ {id:5,name:"Cheese Pizza",price:199,category:"Pizza"},
+ {id:6,name:"Veg Sandwich",price:89,category:"Snacks"},
+ {id:7,name:"Paneer Roll",price:99,category:"Rolls"},
+ {id:8,name:"Cold Coffee",price:79,category:"Drinks"},
+ {id:9,name:"Masala Tea",price:25,category:"Drinks"},
+ {id:10,name:"Water Bottle",price:20,category:"Drinks"}
 ];
-let cart={};
-const menu=document.getElementById("menu");
-const cartBox=document.getElementById("cart");
-const totalBox=document.getElementById("total");
 
-function showMenu(category="All"){
-menu.innerHTML="";
-foods.filter(f=>category==="All"||f.cat===category).forEach(f=>{
-const div=document.createElement("div");
-div.className="item";
-div.innerHTML=`<img src="${f.img}" alt="${f.name}"><div class="details"><h3>${f.name}</h3><div class="price">₹${f.price}</div><button class="add">Add to Cart</button></div>`;
-div.querySelector("button").onclick=()=>addItem(f.name);
-menu.appendChild(div);
-});
+let selectedTable = null;
+let cart = {};
+
+const tablesDiv = document.getElementById("tables");
+
+for(let i=1;i<=10;i++){
+ const btn=document.createElement("button");
+ btn.className="table-btn";
+ btn.textContent="Table "+i;
+ btn.onclick=()=>{
+  selectedTable=i;
+  document.querySelectorAll(".table-btn").forEach(b=>b.classList.remove("selected"));
+  btn.classList.add("selected");
+  document.getElementById("tableStatus").textContent="Selected: Table "+i;
+ };
+ tablesDiv.appendChild(btn);
 }
-function addItem(name){
-cart[name]=(cart[name]||0)+1;
-showCart();
+
+function showMenu(){
+ const menu=document.getElementById("menu");
+ menu.innerHTML="";
+ menuItems.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="menu-item";
+  const info=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent=item.name;
+  const category=document.createElement("p");
+  category.textContent=item.category;
+  const price=document.createElement("div");
+  price.className="price";
+  price.textContent="₹"+item.price;
+  info.append(name,category,price);
+
+  const btn=document.createElement("button");
+  btn.className="add";
+  btn.textContent="ADD +";
+  btn.onclick=()=>addToCart(item.id);
+
+  div.append(info,btn);
+  menu.appendChild(div);
+ });
 }
-function changeQty(name,change){
-cart[name]+=change;
-if(cart[name]<=0)delete cart[name];
-showCart();
+
+function addToCart(id){
+ cart[id]=(cart[id]||0)+1;
+ showCart();
 }
+
+function changeQty(id,amount){
+ cart[id]=(cart[id]||0)+amount;
+ if(cart[id]<=0)delete cart[id];
+ showCart();
+}
+
 function showCart(){
-cartBox.innerHTML="";
-let total=0;
-const entries=Object.entries(cart);
-if(!entries.length)cartBox.textContent="Your cart is empty.";
-entries.forEach(([name,qty])=>{
-const food=foods.find(f=>f.name===name);
-total+=food.price*qty;
-const row=document.createElement("div");
-row.className="cart-row";
-row.innerHTML=`<span>${name} × ${qty}</span><span class="qty"><button>−</button> <button>+</button></span>`;
-row.querySelectorAll("button")[0].onclick=()=>changeQty(name,-1);
-row.querySelectorAll("button")[1].onclick=()=>changeQty(name,1);
-cartBox.appendChild(row);
-});
-totalBox.textContent="Total: ₹"+total;
+ const box=document.getElementById("cart");
+ box.innerHTML="";
+ let total=0;
+ let count=0;
+
+ menuItems.forEach(item=>{
+  const qty=cart[item.id]||0;
+  if(!qty)return;
+  count+=qty;
+  total+=qty*item.price;
+
+  const row=document.createElement("div");
+  row.className="cart-row";
+
+  const name=document.createElement("span");
+  name.textContent=item.name+" - ₹"+item.price;
+
+  const controls=document.createElement("span");
+  controls.className="qty";
+
+  const minus=document.createElement("button");
+  minus.textContent="-";
+  minus.onclick=()=>changeQty(item.id,-1);
+
+  const number=document.createElement("strong");
+  number.textContent=" "+qty+" ";
+
+  const plus=document.createElement("button");
+  plus.textContent="+";
+  plus.onclick=()=>changeQty(item.id,1);
+
+  controls.append(minus,number,plus);
+  row.append(name,controls);
+  box.appendChild(row);
+ });
+
+ if(count===0)box.innerHTML="<p>Your cart is empty.</p>";
+ document.getElementById("total").textContent="Total: ₹"+total;
 }
-document.getElementById("table").addEventListener("change",function(){
-document.getElementById("status").textContent=this.value?"Selected: Table "+this.value:"Table Not Selected";
-});
-document.getElementById("categories").addEventListener("click",function(e){
-if(e.target.tagName!=="BUTTON")return;
-document.querySelectorAll(".categories button").forEach(b=>b.classList.remove("active"));
-e.target.classList.add("active");
-showMenu(e.target.dataset.cat);
-});
-function placeOrder(){
-const table=document.getElementById("table").value;
-if(!table){alert("Please select your table first.");return;}
-if(!Object.keys(cart).length){alert("Please add food to your cart.");return;}
-document.getElementById("orderMessage").textContent="Demo only: Table "+table+" order is not sent to the kitchen yet.";
-}
+
 showMenu();
 showCart();
-const params=new URLSearchParams(location.search);
-const qrTable=params.get("table");
-if(qrTable && Number(qrTable)>=1 && Number(qrTable)<=10){
-document.getElementById("table").value=qrTable;
-document.getElementById("status").textContent="Selected: Table "+qrTable;
-}
+
+document.getElementById("placeOrder").onclick=async()=>{
+ const status=document.getElementById("status");
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("customerPhone").value.trim();
+
+ if(!selectedTable){
+  status.textContent="Please select a table.";
+  return;
+ }
+ if(!name){
+  status.textContent="Please enter your name.";
+  return;
+ }
+ const items=menuItems
+  .filter(item=>cart[item.id])
+  .map(item=>({
+   name:item.name,
+   price:item.price,
+   quantity:cart[item.id]
+  }));
+
+ if(items.length===0){
+  status.textContent="Please add food to your cart.";
+  return;
+ }
+
+ const total=items.reduce((sum,item)=>sum+item.price*item.quantity,0);
+ const btn=document.getElementById("placeOrder");
+ btn.disabled=true;
+ status.textContent="Placing your order...";
+
+ try{
+  const doc=await addDoc(collection(db,"orders"),{
+   customerName:name,
+   customerPhone:phone,
+   table:selectedTable,
+   items:items,
+   total:total,
+   status:"New",
+   createdAt:serverTimestamp()
+  });
+
+  status.textContent="Order placed successfully! Order ID: "+doc.id;
+  cart={};
+  showCart();
+  document.getElementById("customerName").value="";
+  document.getElementById("customerPhone").value="";
+ }catch(error){
+  console.error(error);
+  status.textContent="Order failed: "+error.message;
+ }finally{
+  btn.disabled=false;
+ }
+};
 </script>
 </body>
 </html>
