@@ -1,33 +1,34 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>C ZONE RESTURANT</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f4f4f4;color:#222}
-header{background:#171717;color:white;padding:18px;text-align:center}
-header h1{margin:0}
-nav{text-align:center;padding:12px;background:white}
-button{border:0;border-radius:7px;padding:11px 15px;background:#e87518;color:white;font-weight:bold;cursor:pointer;margin:4px}
+header{background:#171717;color:white;padding:20px;text-align:center}
+header h1{margin:0;color:#ff9b35}
+nav{background:white;padding:10px;text-align:center;position:sticky;top:0}
+button{border:0;border-radius:7px;padding:11px 14px;background:#e87518;color:white;font-weight:bold;margin:4px;cursor:pointer}
 input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
-.container{max-width:750px;margin:auto;padding:15px}
-.card{background:white;padding:15px;margin:12px 0;border-radius:10px;box-shadow:0 2px 7px #ddd}
-.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
+.container{max-width:800px;margin:auto;padding:12px}
+.card{background:white;padding:15px;margin:12px 0;border-radius:12px;box-shadow:0 2px 7px #ddd}
+h2{color:#d76512}
+.item{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
+.item img{width:65px;height:60px;object-fit:cover;border-radius:8px}
 .price{font-weight:bold}
 .hidden{display:none}
 .green{background:#168447}
 .red{background:#b83232}
-h2{color:#d76512}
+.small{font-size:13px;color:#777}
 </style>
 </head>
 <body>
 
 <header>
 <h1>C ZONE RESTURANT</h1>
-<p>Online Food Ordering</p>
+<p>Fresh Food • Online Ordering</p>
 </header>
 
 <nav>
@@ -49,7 +50,8 @@ h2{color:#d76512}
 
 <div class="card">
 <h2>Food Menu</h2>
-<div id="menu"></div>
+<input id="search" placeholder="Search food...">
+<div id="menu">Loading menu...</div>
 </div>
 
 <div class="card">
@@ -79,92 +81,208 @@ h2{color:#d76512}
 <h3 id="orderCount">Total Orders: 0</h3>
 <button id="logoutBtn" class="red">LOGOUT</button>
 </div>
+
+<div class="card">
+<h2>Add / Edit Food Item</h2>
+<input id="foodName" placeholder="Food Item Name">
+<input id="foodPrice" type="number" min="1" placeholder="Price ₹">
+<input id="foodCategory" placeholder="Category">
+<label>Food Photo</label>
+<input id="foodPhoto" type="file" accept="image/*">
+<input id="foodAvailable" type="checkbox" checked style="width:auto">
+<label for="foodAvailable">Available</label>
+<button id="saveFood">SAVE ITEM</button>
+<button id="cancelEdit" class="red hidden">CANCEL EDIT</button>
+<p id="foodMessage"></p>
+</div>
+
+<div class="card">
+<h2>Manage Categories</h2>
+<input id="newCategory" placeholder="New category name">
+<button id="addCategory">ADD CATEGORY</button>
+<div id="categories"></div>
+</div>
+
+<div class="card">
+<h2>Manage Menu</h2>
+<div id="adminMenu"></div>
+</div>
+
+<h2>Customer Orders</h2>
 <div id="orders"></div>
 </section>
 
 </main>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 
 import {
- getFirestore, collection, addDoc, serverTimestamp,
- onSnapshot, doc, updateDoc
+ getFirestore,collection,addDoc,serverTimestamp,
+ onSnapshot,doc,updateDoc,deleteDoc,
+ getDocs,setDoc
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 import {
- getAuth, signInWithEmailAndPassword,
- onAuthStateChanged, signOut
+ getAuth,signInWithEmailAndPassword,
+ onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
- authDomain: "c-zone-resturant.firebaseapp.com",
- projectId: "c-zone-resturant",
- storageBucket: "c-zone-resturant.firebasestorage.app",
- messagingSenderId: "132097193250",
- appId: "1:132097193250:web:58f5fede8603ef7263217b",
- measurementId: "G-455B17T0XY"
+import {
+ getStorage,ref,uploadBytes,getDownloadURL
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
+ authDomain:"c-zone-resturant.firebaseapp.com",
+ projectId:"c-zone-resturant",
+ storageBucket:"c-zone-resturant.firebasestorage.app",
+ messagingSenderId:"132097193250",
+ appId:"1:132097193250:web:58f5fede8603ef7263217b",
+ measurementId:"G-455B17T0XY"
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+// IMPORTANT: Put your Firebase admin account email here.
+const ADMIN_EMAIL="YOUR_ADMIN_EMAIL";
 
-const foods = [
- ["Veg Burger",79],
- ["Cheese Burger",119],
- ["French Fries",89],
- ["Veg Pizza",149],
- ["Cheese Pizza",199],
- ["Veg Sandwich",89],
- ["Paneer Roll",99],
- ["Cold Coffee",79],
- ["Masala Tea",25],
- ["Water Bottle",20]
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+const auth=getAuth(app);
+const storage=getStorage(app);
+
+const $=id=>document.getElementById(id);
+
+let foods=[];
+let categories=[];
+let cart=[];
+let allOrders=[];
+let editingId=null;
+let stopMenu=null;
+let stopOrders=null;
+let stopCategories=null;
+
+const defaultFoods=[
+ ["Veg Biryani",130,"Biryani"],
+ ["Pav Bhaji",150,"Biryani"],
+ ["Chocolate Shake",100,"Shakes"],
+ ["Vanilla Shake",100,"Shakes"],
+ ["Strawberry Shake",100,"Shakes"],
+ ["Oreo Shake",120,"Shakes"],
+ ["Kit-Kat Shake",120,"Shakes"],
+ ["Veg Roll",120,"Rolls"],
+ ["Paneer Roll",150,"Rolls"],
+ ["Strawberry",120,"Ice-Cream"],
+ ["Vanilla",120,"Ice-Cream"],
+ ["Butter Scotch",120,"Ice-Cream"],
+ ["Choco Chip",130,"Ice-Cream"],
+ ["Chocolate",130,"Ice-Cream"],
+ ["American Nut",140,"Ice-Cream"],
+ ["Saadi Chai",30,"Tea"],
+ ["Adrak Chai",40,"Tea"],
+ ["Elaichi Chai",40,"Tea"],
+ ["Masala Chai",40,"Tea"],
+ ["Coffee",60,"Coffee"],
+ ["Cold Coffee",120,"Coffee"]
 ];
 
-let cart = [];
-let unsubscribeOrders = null;
-let allOrders = [];
+const defaultCategories=[
+ "Biryani","Shakes","Rolls","Ice-Cream","Tea","Coffee",
+ "Chillers","Cold Drinks","Chinese Snacks","Pizza","Burger",
+ "Fries","Noodles","Rice","Pasta","Maggi","Sandwich","Momos"
+];
 
-const $ = id => document.getElementById(id);
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function show(id){
+ ["customer","login","dashboard"].forEach(x=>{
+  $(x).classList.toggle("hidden",x!==id);
+ });
+}
 
 for(let i=1;i<=10;i++){
  $("table").add(new Option("Table "+i,i));
 }
 
-function escapeHTML(value){
- return String(value ?? "").replace(/[&<>"']/g, c => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-
-function show(section){
- ["customer","login","dashboard"].forEach(id=>{
-  $(id).classList.toggle("hidden",id!==section);
- });
+const urlTable=new URLSearchParams(location.search).get("table");
+if(urlTable && Number(urlTable)>=1 && Number(urlTable)<=10){
+ $("table").value=urlTable;
 }
 
 $("customerBtn").onclick=()=>show("customer");
 $("adminBtn").onclick=()=>show(auth.currentUser?"dashboard":"login");
 
-$("menu").innerHTML=foods.map((f,i)=>`
- <div class="item">
- <span>${f[0]} <b class="price">₹${f[1]}</b></span>
- <button data-add="${i}">ADD</button>
- </div>
-`).join("");
+function listenMenu(){
+ if(stopMenu)return;
+ stopMenu=onSnapshot(collection(db,"menu"),snap=>{
+  foods=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderMenu();
+  renderAdminMenu();
+ },error=>{
+  $("menu").textContent="Menu error: "+error.message;
+ });
+}
 
-$("menu").addEventListener("click",e=>{
- const i=e.target.dataset.add;
- if(i===undefined)return;
- const food=foods[Number(i)];
- const existing=cart.find(x=>x.name===food[0]);
- if(existing)existing.quantity++;
- else cart.push({name:food[0],price:food[1],quantity:1});
+function listenCategories(){
+ if(stopCategories)return;
+ stopCategories=onSnapshot(doc(db,"settings","categories"),snap=>{
+  categories=snap.exists()?snap.data().items||[]:defaultCategories;
+  renderCategories();
+ });
+}
+
+function renderMenu(){
+ const query=$("search").value.toLowerCase();
+ const available=foods.filter(f=>
+  f.available!==false &&
+  (f.name||"").toLowerCase().includes(query)
+ );
+
+ if(!available.length){
+  $("menu").innerHTML="<p>No food items available.</p>";
+  return;
+ }
+
+ let html="";
+ let groups={};
+ available.forEach(f=>{
+  (groups[f.category||"Other"]??=[]).push(f);
+ });
+
+ Object.keys(groups).forEach(category=>{
+  html+=`<h3>${esc(category)}</h3>`;
+  groups[category].forEach(f=>{
+   html+=`
+   <div class="item">
+    <div style="display:flex;align-items:center;gap:9px">
+     ${f.photo?`<img src="${esc(f.photo)}">`:""}
+     <span>${esc(f.name)}<br><b class="price">₹${Number(f.price)}</b></span>
+    </div>
+    <button data-add="${esc(f.id)}">ADD</button>
+   </div>`;
+  });
+ });
+ $("menu").innerHTML=html;
+}
+
+$("search").oninput=renderMenu;
+
+$("menu").onclick=e=>{
+ const id=e.target.dataset.add;
+ if(!id)return;
+ const f=foods.find(x=>x.id===id);
+ if(!f)return;
+ const old=cart.find(x=>x.id===id);
+ if(old)old.quantity++;
+ else cart.push({
+  id:f.id,name:f.name,price:Number(f.price),quantity:1
+ });
  renderCart();
-});
+};
 
 function renderCart(){
  if(!cart.length){
@@ -174,30 +292,29 @@ function renderCart(){
  }
  $("cart").innerHTML=cart.map((x,i)=>`
  <div class="item">
- <span>${escapeHTML(x.name)} × ${x.quantity}</span>
- <span>
- ₹${x.price*x.quantity}
- <button data-remove="${i}" class="red">−</button>
- <button data-more="${i}">+</button>
+ <span>${esc(x.name)} × ${x.quantity}</span>
+ <span>₹${x.price*x.quantity}
+ <button class="red" data-minus="${i}">−</button>
+ <button data-plus="${i}">+</button>
  </span>
- </div>
- `).join("");
+ </div>`).join("");
+
  const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
  $("total").textContent="Total: ₹"+total;
 }
 
-$("cart").addEventListener("click",e=>{
- if(e.target.dataset.remove!==undefined){
-  const i=Number(e.target.dataset.remove);
+$("cart").onclick=e=>{
+ if(e.target.dataset.minus!==undefined){
+  const i=Number(e.target.dataset.minus);
   cart[i].quantity--;
   if(cart[i].quantity<=0)cart.splice(i,1);
   renderCart();
  }
- if(e.target.dataset.more!==undefined){
-  cart[Number(e.target.dataset.more)].quantity++;
+ if(e.target.dataset.plus!==undefined){
+  cart[Number(e.target.dataset.plus)].quantity++;
   renderCart();
  }
-});
+};
 
 $("placeOrder").onclick=async()=>{
  const name=$("customerName").value.trim();
@@ -205,12 +322,11 @@ $("placeOrder").onclick=async()=>{
  const table=Number($("table").value);
 
  if(!name||!table||!cart.length){
-  $("message").textContent="Please enter name, select table and add food.";
+  $("message").textContent="Enter your name, select table and add food.";
   return;
  }
 
  const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
-
  $("placeOrder").disabled=true;
  $("message").textContent="Placing order...";
 
@@ -218,114 +334,227 @@ $("placeOrder").onclick=async()=>{
   await addDoc(collection(db,"orders"),{
    customerName:name,
    customerPhone:phone,
-   table:table,
+   table,
    items:cart.map(x=>({...x})),
-   total:total,
+   total,
    status:"New",
    createdAt:serverTimestamp()
   });
-
   cart=[];
   renderCart();
   $("customerName").value="";
   $("customerPhone").value="";
-  $("table").value="";
   $("message").textContent="Order placed successfully!";
- }catch(error){
-  $("message").textContent="Error: "+error.message;
+ }catch(e){
+  $("message").textContent="Order error: "+e.message;
  }
  $("placeOrder").disabled=false;
 };
 
 $("loginBtn").onclick=async()=>{
- const email=$("adminEmail").value.trim();
- const password=$("adminPassword").value;
-
  try{
-  await signInWithEmailAndPassword(auth,email,password);
+  await signInWithEmailAndPassword(
+   auth,$("adminEmail").value.trim(),$("adminPassword").value
+  );
   $("loginMessage").textContent="Login successful";
- }catch(error){
-  $("loginMessage").textContent="Login failed: "+error.message;
+ }catch(e){
+  $("loginMessage").textContent="Login failed: "+e.message;
  }
 };
 
 onAuthStateChanged(auth,user=>{
  if(user){
-  show("dashboard");
-  $("adminName").textContent="Logged in as: "+user.email;
-  listenOrders();
- }else{
-  if(unsubscribeOrders){
-   unsubscribeOrders();
-   unsubscribeOrders=null;
+  if(user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+   $("loginMessage").textContent="This account is not authorized as admin.";
+   signOut(auth);
+   return;
   }
-  allOrders=[];
-  if(!$("login").classList.contains("hidden"))show("login");
-  else show("customer");
+  show("dashboard");
+  $("adminName").textContent="Admin: "+user.email;
+  listenMenu();
+  listenOrders();
+  listenCategories();
+ }else{
+  if(stopMenu){stopMenu();stopMenu=null;}
+  if(stopOrders){stopOrders();stopOrders=null;}
+  if(stopCategories){stopCategories();stopCategories=null;}
+  show("customer");
  }
 });
 
 $("logoutBtn").onclick=()=>signOut(auth);
 
-function listenOrders(){
- if(unsubscribeOrders)return;
+$("saveFood").onclick=async()=>{
+ const name=$("foodName").value.trim();
+ const price=Number($("foodPrice").value);
+ const category=$("foodCategory").value.trim();
+ const file=$("foodPhoto").files[0];
 
- unsubscribeOrders=onSnapshot(collection(db,"orders"),snapshot=>{
-  allOrders=snapshot.docs.map(d=>({id:d.id,...d.data()}));
-  allOrders.sort((a,b)=>{
-   const ta=a.createdAt?.toMillis?.()||0;
-   const tb=b.createdAt?.toMillis?.()||0;
-   return tb-ta;
+ if(!name||price<=0||!category){
+  $("foodMessage").textContent="Enter name, valid price and category.";
+  return;
+ }
+
+ try{
+  let photo="";
+  if(editingId){
+   photo=foods.find(x=>x.id===editingId)?.photo||"";
+  }
+
+  if(file){
+   const path="menu/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   const upload=await uploadBytes(ref(storage,path),file);
+   photo=await getDownloadURL(upload.ref);
+  }
+
+  const data={name,price,category,photo,available:$("foodAvailable").checked};
+
+  if(editingId){
+   await updateDoc(doc(db,"menu",editingId),data);
+  }else{
+   await addDoc(collection(db,"menu"),data);
+  }
+
+  $("foodMessage").textContent="Item saved successfully!";
+  clearFoodForm();
+ }catch(e){
+  $("foodMessage").textContent="Error: "+e.message;
+ }
+};
+
+function clearFoodForm(){
+ editingId=null;
+ $("foodName").value="";
+ $("foodPrice").value="";
+ $("foodCategory").value="";
+ $("foodPhoto").value="";
+ $("foodAvailable").checked=true;
+ $("saveFood").textContent="SAVE ITEM";
+ $("cancelEdit").classList.add("hidden");
+}
+
+$("cancelEdit").onclick=clearFoodForm;
+
+function renderAdminMenu(){
+ $("adminMenu").innerHTML=foods.map(f=>`
+ <div class="item">
+ <span>${esc(f.name)}<br>₹${Number(f.price)}
+ <br><small>${esc(f.category)} • ${f.available===false?"Unavailable":"Available"}</small></span>
+ <span>
+ <button data-edit="${esc(f.id)}">EDIT</button>
+ <button class="red" data-delete="${esc(f.id)}">DELETE</button>
+ <button class="green" data-toggle="${esc(f.id)}">${f.available===false?"ENABLE":"DISABLE"}</button>
+ </span>
+ </div>`).join("")||"No menu items yet.";
+}
+
+$("adminMenu").onclick=async e=>{
+ const id=e.target.dataset.edit||e.target.dataset.delete||e.target.dataset.toggle;
+ if(!id)return;
+ const f=foods.find(x=>x.id===id);
+ if(!f)return;
+
+ try{
+  if(e.target.dataset.edit){
+   editingId=id;
+   $("foodName").value=f.name;
+   $("foodPrice").value=f.price;
+   $("foodCategory").value=f.category;
+   $("foodAvailable").checked=f.available!==false;
+   $("saveFood").textContent="UPDATE ITEM";
+   $("cancelEdit").classList.remove("hidden");
+   window.scrollTo({top:0,behavior:"smooth"});
+  }
+  if(e.target.dataset.delete){
+   if(confirm("Delete "+f.name+"?")){
+    await deleteDoc(doc(db,"menu",id));
+   }
+  }
+  if(e.target.dataset.toggle){
+   await updateDoc(doc(db,"menu",id),{available:f.available===false});
+  }
+ }catch(err){
+  alert(err.message);
+ }
+};
+
+async function renderCategories(){
+ $("categories").innerHTML=categories.map(c=>`
+ <div class="item">
+ <span>${esc(c)}</span>
+ <button class="red" data-catdelete="${esc(c)}">DELETE</button>
+ </div>`).join("");
+}
+
+$("addCategory").onclick=async()=>{
+ const c=$("newCategory").value.trim();
+ if(!c)return;
+ try{
+  const next=[...new Set([...categories,c])];
+  await setDoc(doc(db,"settings","categories"),{items:next});
+  $("newCategory").value="";
+ }catch(e){alert(e.message);}
+};
+
+$("categories").onclick=async e=>{
+ const c=e.target.dataset.catdelete;
+ if(!c)return;
+ if(foods.some(f=>f.category===c)){
+  alert("Delete or move all items in this category first.");
+  return;
+ }
+ try{
+  await setDoc(doc(db,"settings","categories"),{
+   items:categories.filter(x=>x!==c)
   });
+ }catch(e){alert(e.message);}
+};
+
+function listenOrders(){
+ if(stopOrders)return;
+ stopOrders=onSnapshot(collection(db,"orders"),snap=>{
+  allOrders=snap.docs.map(d=>({id:d.id,...d.data()}));
+  allOrders.sort((a,b)=>
+   (b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)
+  );
   renderOrders();
- },error=>{
-  $("orders").textContent="Error loading orders: "+error.message;
  });
 }
 
 function renderOrders(){
  const today=new Date().toDateString();
- const todayOrders=allOrders.filter(o=>
+ const todays=allOrders.filter(o=>
   o.createdAt?.toDate?.().toDateString()===today
  );
-
- const sales=todayOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
-
- $("sales").textContent="Today's Sales: ₹"+sales;
+ $("sales").textContent="Today's Sales: ₹"+
+ todays.reduce((s,o)=>s+(Number(o.total)||0),0);
  $("orderCount").textContent="Total Orders: "+allOrders.length;
-
- if(!allOrders.length){
-  $("orders").innerHTML="<div class='card'>No orders yet.</div>";
-  return;
- }
 
  $("orders").innerHTML=allOrders.map(o=>`
  <div class="card">
- <h3>Table ${escapeHTML(o.table)}</h3>
- <p><b>Customer:</b> ${escapeHTML(o.customerName)}</p>
- <p><b>Phone:</b> ${escapeHTML(o.customerPhone)}</p>
- <p><b>Items:</b></p>
- ${Array.isArray(o.items)?o.items.map(x=>
-  `<p>${escapeHTML(x.name)} × ${escapeHTML(x.quantity)} — ₹${Number(x.price)*Number(x.quantity)}</p>`
- ).join(""):""}
+ <h3>Table ${esc(o.table)}</h3>
+ <p>Customer: ${esc(o.customerName)}</p>
+ <p>Phone: ${esc(o.customerPhone)}</p>
+ ${(o.items||[]).map(x=>`
+ <p>${esc(x.name)} × ${esc(x.quantity)} — ₹${Number(x.price)*Number(x.quantity)}</p>
+ `).join("")}
  <h3>Total: ₹${Number(o.total)||0}</h3>
- <p><b>Status:</b> ${escapeHTML(o.status)}</p>
- ${o.status==="New"?`<button data-status="Accepted" data-id="${o.id}">ACCEPT ORDER</button>`:""}
- ${o.status!=="Completed"?`<button class="green" data-status="Completed" data-id="${o.id}">COMPLETE ORDER</button>`:""}
- </div>
- `).join("");
+ <p>Status: ${esc(o.status)}</p>
+ ${o.status==="New"?`<button data-order="${esc(o.id)}" data-status="Accepted">ACCEPT</button>`:""}
+ ${o.status!=="Completed"?`<button class="green" data-order="${esc(o.id)}" data-status="Completed">COMPLETE</button>`:""}
+ </div>`).join("")||"<div class='card'>No orders yet.</div>";
 }
 
-$("orders").addEventListener("click",async e=>{
- const id=e.target.dataset.id;
+$("orders").onclick=async e=>{
+ const id=e.target.dataset.order;
  const status=e.target.dataset.status;
  if(!id||!status)return;
  try{
-  await updateDoc(doc(db,"orders",id),{status:status});
- }catch(error){
-  alert("Could not update order: "+error.message);
- }
-});
+  await updateDoc(doc(db,"orders",id),{status});
+ }catch(err){alert(err.message);}
+};
+
+listenMenu();
 </script>
 </body>
 </html>
