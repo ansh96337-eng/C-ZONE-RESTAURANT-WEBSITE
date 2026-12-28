@@ -8,27 +8,25 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f4f4f4;color:#222}
 header{background:#171717;color:white;padding:20px;text-align:center}
-header h1{margin:0;color:#ff9b35}
+header h1{color:#ff9633;margin:0}
 nav{background:white;padding:10px;text-align:center;position:sticky;top:0}
-button{border:0;border-radius:7px;padding:11px 14px;background:#e87518;color:white;font-weight:bold;margin:4px;cursor:pointer}
+button{border:0;border-radius:7px;padding:11px 14px;background:#e87518;color:white;font-weight:bold;margin:4px}
 input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:7px}
 .container{max-width:800px;margin:auto;padding:12px}
 .card{background:white;padding:15px;margin:12px 0;border-radius:12px;box-shadow:0 2px 7px #ddd}
 h2{color:#d76512}
-.item{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
-.item img{width:65px;height:60px;object-fit:cover;border-radius:8px}
-.price{font-weight:bold}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
+.item img{width:60px;height:60px;object-fit:cover;border-radius:8px}
 .hidden{display:none}
 .green{background:#168447}
 .red{background:#b83232}
-.small{font-size:13px;color:#777}
 </style>
 </head>
 <body>
 
 <header>
 <h1>C ZONE RESTURANT</h1>
-<p>Fresh Food • Online Ordering</p>
+<p>Online Food Ordering</p>
 </header>
 
 <nav>
@@ -50,8 +48,8 @@ h2{color:#d76512}
 
 <div class="card">
 <h2>Food Menu</h2>
-<input id="search" placeholder="Search food...">
-<div id="menu">Loading menu...</div>
+<input id="search" placeholder="Search Food">
+<div id="menu">Loading...</div>
 </div>
 
 <div class="card">
@@ -74,6 +72,7 @@ h2{color:#d76512}
 </section>
 
 <section id="dashboard" class="hidden">
+
 <div class="card">
 <h2>Admin Dashboard</h2>
 <p id="adminName"></p>
@@ -83,22 +82,23 @@ h2{color:#d76512}
 </div>
 
 <div class="card">
-<h2>Add / Edit Food Item</h2>
-<input id="foodName" placeholder="Food Item Name">
-<input id="foodPrice" type="number" min="1" placeholder="Price ₹">
+<h2>Add / Edit Food</h2>
+<input id="foodName" placeholder="Food Name">
+<input id="foodPrice" type="number" min="1" placeholder="Price">
 <input id="foodCategory" placeholder="Category">
-<label>Food Photo</label>
 <input id="foodPhoto" type="file" accept="image/*">
+<label>
 <input id="foodAvailable" type="checkbox" checked style="width:auto">
-<label for="foodAvailable">Available</label>
+Available
+</label>
 <button id="saveFood">SAVE ITEM</button>
-<button id="cancelEdit" class="red hidden">CANCEL EDIT</button>
+<button id="cancelEdit" class="red hidden">CANCEL</button>
 <p id="foodMessage"></p>
 </div>
 
 <div class="card">
 <h2>Manage Categories</h2>
-<input id="newCategory" placeholder="New category name">
+<input id="newCategory" placeholder="New Category">
 <button id="addCategory">ADD CATEGORY</button>
 <div id="categories"></div>
 </div>
@@ -110,41 +110,41 @@ h2{color:#d76512}
 
 <h2>Customer Orders</h2>
 <div id="orders"></div>
-</section>
 
+</section>
 </main>
 
 <script type="module">
+
 import {initializeApp}
 from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 
 import {
- getFirestore,collection,addDoc,serverTimestamp,
- onSnapshot,doc,updateDoc,deleteDoc,
- getDocs,setDoc
+getFirestore,collection,addDoc,serverTimestamp,
+onSnapshot,doc,updateDoc,deleteDoc,getDocs,setDoc
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 import {
- getAuth,signInWithEmailAndPassword,
- onAuthStateChanged,signOut
+getAuth,signInWithEmailAndPassword,
+onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 import {
- getStorage,ref,uploadBytes,getDownloadURL
+getStorage,ref,uploadBytes,getDownloadURL
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 const firebaseConfig={
- apiKey:"AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
- authDomain:"c-zone-resturant.firebaseapp.com",
- projectId:"c-zone-resturant",
- storageBucket:"c-zone-resturant.firebasestorage.app",
- messagingSenderId:"132097193250",
- appId:"1:132097193250:web:58f5fede8603ef7263217b",
- measurementId:"G-455B17T0XY"
+apiKey:"AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
+authDomain:"c-zone-resturant.firebaseapp.com",
+projectId:"c-zone-resturant",
+storageBucket:"c-zone-resturant.firebasestorage.app",
+messagingSenderId:"132097193250",
+appId:"1:132097193250:web:58f5fede8603ef7263217b",
+measurementId:"G-455B17T0XY"
 };
 
-// IMPORTANT: Put your Firebase admin account email here.
-const ADMIN_EMAIL="YOUR_ADMIN_EMAIL";
+// ADMIN EMAIL
+const ADMIN_EMAIL="karansingh00018000@gmail.com";
 
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
@@ -156,405 +156,436 @@ const $=id=>document.getElementById(id);
 let foods=[];
 let categories=[];
 let cart=[];
-let allOrders=[];
+let orders=[];
 let editingId=null;
 let stopMenu=null;
 let stopOrders=null;
 let stopCategories=null;
 
 const defaultFoods=[
- ["Veg Biryani",130,"Biryani"],
- ["Pav Bhaji",150,"Biryani"],
- ["Chocolate Shake",100,"Shakes"],
- ["Vanilla Shake",100,"Shakes"],
- ["Strawberry Shake",100,"Shakes"],
- ["Oreo Shake",120,"Shakes"],
- ["Kit-Kat Shake",120,"Shakes"],
- ["Veg Roll",120,"Rolls"],
- ["Paneer Roll",150,"Rolls"],
- ["Strawberry",120,"Ice-Cream"],
- ["Vanilla",120,"Ice-Cream"],
- ["Butter Scotch",120,"Ice-Cream"],
- ["Choco Chip",130,"Ice-Cream"],
- ["Chocolate",130,"Ice-Cream"],
- ["American Nut",140,"Ice-Cream"],
- ["Saadi Chai",30,"Tea"],
- ["Adrak Chai",40,"Tea"],
- ["Elaichi Chai",40,"Tea"],
- ["Masala Chai",40,"Tea"],
- ["Coffee",60,"Coffee"],
- ["Cold Coffee",120,"Coffee"]
+["Veg Biryani",130,"Biryani"],
+["Pav Bhaji",150,"Biryani"],
+["Chocolate Shake",100,"Shakes"],
+["Vanilla Shake",100,"Shakes"],
+["Strawberry Shake",100,"Shakes"],
+["Oreo Shake",120,"Shakes"],
+["Kit-Kat Shake",120,"Shakes"],
+["Veg Roll",120,"Rolls"],
+["Paneer Roll",150,"Rolls"],
+["Strawberry",120,"Ice-Cream"],
+["Vanilla",120,"Ice-Cream"],
+["Butter Scotch",120,"Ice-Cream"],
+["Choco Chip",130,"Ice-Cream"],
+["Chocolate",130,"Ice-Cream"],
+["American Nut",140,"Ice-Cream"],
+["Saadi Chai",30,"Tea"],
+["Adrak Chai",40,"Tea"],
+["Elaichi Chai",40,"Tea"],
+["Masala Chai",40,"Tea"],
+["Coffee",60,"Coffee"],
+["Cold Coffee",120,"Coffee"]
 ];
 
 const defaultCategories=[
- "Biryani","Shakes","Rolls","Ice-Cream","Tea","Coffee",
- "Chillers","Cold Drinks","Chinese Snacks","Pizza","Burger",
- "Fries","Noodles","Rice","Pasta","Maggi","Sandwich","Momos"
+"Biryani","Shakes","Rolls","Ice-Cream","Tea","Coffee",
+"Chillers","Cold Drinks","Chinese Snacks","Pizza","Burger",
+"Fries","Noodles","Rice","Pasta","Maggi","Sandwich","Momos"
 ];
 
 function esc(v){
- return String(v??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+return String(v??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
 }
 
 function show(id){
- ["customer","login","dashboard"].forEach(x=>{
-  $(x).classList.toggle("hidden",x!==id);
- });
+["customer","login","dashboard"].forEach(x=>{
+$(x).classList.toggle("hidden",x!==id);
+});
 }
 
 for(let i=1;i<=10;i++){
- $("table").add(new Option("Table "+i,i));
+$("table").add(new Option("Table "+i,i));
 }
 
-const urlTable=new URLSearchParams(location.search).get("table");
-if(urlTable && Number(urlTable)>=1 && Number(urlTable)<=10){
- $("table").value=urlTable;
+const tableParam=new URLSearchParams(location.search).get("table");
+if(tableParam && Number(tableParam)>=1 && Number(tableParam)<=10){
+$("table").value=tableParam;
 }
 
 $("customerBtn").onclick=()=>show("customer");
 $("adminBtn").onclick=()=>show(auth.currentUser?"dashboard":"login");
 
 function listenMenu(){
- if(stopMenu)return;
- stopMenu=onSnapshot(collection(db,"menu"),snap=>{
-  foods=snap.docs.map(d=>({id:d.id,...d.data()}));
-  renderMenu();
-  renderAdminMenu();
- },error=>{
-  $("menu").textContent="Menu error: "+error.message;
- });
+if(stopMenu)return;
+stopMenu=onSnapshot(collection(db,"menu"),snap=>{
+foods=snap.docs.map(d=>({id:d.id,...d.data()}));
+renderMenu();
+renderAdminMenu();
+},e=>$("menu").textContent="Menu error: "+e.message);
 }
 
 function listenCategories(){
- if(stopCategories)return;
- stopCategories=onSnapshot(doc(db,"settings","categories"),snap=>{
-  categories=snap.exists()?snap.data().items||[]:defaultCategories;
-  renderCategories();
- });
+if(stopCategories)return;
+stopCategories=onSnapshot(doc(db,"settings","categories"),snap=>{
+categories=snap.exists()?snap.data().items:defaultCategories;
+renderCategories();
+});
+}
+
+async function initializeMenu(){
+const snap=await getDocs(collection(db,"menu"));
+if(!snap.empty)return;
+
+for(const f of defaultFoods){
+await addDoc(collection(db,"menu"),{
+name:f[0],price:f[1],category:f[2],
+photo:"",available:true
+});
+}
+}
+
+async function initializeCategories(){
+const d=await getDocs(collection(db,"settings"));
+const categoryDoc=await import("https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js");
+const {getDoc}=categoryDoc;
+const snap=await getDoc(doc(db,"settings","categories"));
+if(!snap.exists()){
+await setDoc(doc(db,"settings","categories"),{
+items:defaultCategories
+});
+}
 }
 
 function renderMenu(){
- const query=$("search").value.toLowerCase();
- const available=foods.filter(f=>
-  f.available!==false &&
-  (f.name||"").toLowerCase().includes(query)
- );
+const q=$("search").value.toLowerCase();
+const list=foods.filter(f=>
+f.available!==false &&
+(f.name||"").toLowerCase().includes(q)
+);
+let groups={};
 
- if(!available.length){
-  $("menu").innerHTML="<p>No food items available.</p>";
-  return;
- }
+list.forEach(f=>{
+(groups[f.category||"Other"]??=[]).push(f);
+});
 
- let html="";
- let groups={};
- available.forEach(f=>{
-  (groups[f.category||"Other"]??=[]).push(f);
- });
+let html="";
+Object.keys(groups).forEach(cat=>{
+html+=`<h3>${esc(cat)}</h3>`;
+groups[cat].forEach(f=>{
+html+=`
+<div class="item">
+<div style="display:flex;align-items:center;gap:8px">
+${f.photo?`<img src="${esc(f.photo)}">`:""}
+<span>${esc(f.name)}<br><b>₹${Number(f.price)}</b></span>
+</div>
+<button data-add="${esc(f.id)}">ADD</button>
+</div>`;
+});
+});
 
- Object.keys(groups).forEach(category=>{
-  html+=`<h3>${esc(category)}</h3>`;
-  groups[category].forEach(f=>{
-   html+=`
-   <div class="item">
-    <div style="display:flex;align-items:center;gap:9px">
-     ${f.photo?`<img src="${esc(f.photo)}">`:""}
-     <span>${esc(f.name)}<br><b class="price">₹${Number(f.price)}</b></span>
-    </div>
-    <button data-add="${esc(f.id)}">ADD</button>
-   </div>`;
-  });
- });
- $("menu").innerHTML=html;
+$("menu").innerHTML=html||"No food available.";
 }
 
 $("search").oninput=renderMenu;
 
 $("menu").onclick=e=>{
- const id=e.target.dataset.add;
- if(!id)return;
- const f=foods.find(x=>x.id===id);
- if(!f)return;
- const old=cart.find(x=>x.id===id);
- if(old)old.quantity++;
- else cart.push({
-  id:f.id,name:f.name,price:Number(f.price),quantity:1
- });
- renderCart();
+const id=e.target.dataset.add;
+if(!id)return;
+const f=foods.find(x=>x.id===id);
+if(!f)return;
+const old=cart.find(x=>x.id===id);
+if(old)old.quantity++;
+else cart.push({
+id:f.id,name:f.name,price:Number(f.price),quantity:1
+});
+renderCart();
 };
 
 function renderCart(){
- if(!cart.length){
-  $("cart").textContent="Cart is empty";
-  $("total").textContent="Total: ₹0";
-  return;
- }
- $("cart").innerHTML=cart.map((x,i)=>`
- <div class="item">
- <span>${esc(x.name)} × ${x.quantity}</span>
- <span>₹${x.price*x.quantity}
- <button class="red" data-minus="${i}">−</button>
- <button data-plus="${i}">+</button>
- </span>
- </div>`).join("");
+if(!cart.length){
+$("cart").textContent="Cart is empty";
+$("total").textContent="Total: ₹0";
+return;
+}
 
- const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
- $("total").textContent="Total: ₹"+total;
+$("cart").innerHTML=cart.map((x,i)=>`
+<div class="item">
+<span>${esc(x.name)} × ${x.quantity}</span>
+<span>₹${x.price*x.quantity}
+<button class="red" data-minus="${i}">−</button>
+<button data-plus="${i}">+</button>
+</span>
+</div>`).join("");
+
+const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+$("total").textContent="Total: ₹"+total;
 }
 
 $("cart").onclick=e=>{
- if(e.target.dataset.minus!==undefined){
-  const i=Number(e.target.dataset.minus);
-  cart[i].quantity--;
-  if(cart[i].quantity<=0)cart.splice(i,1);
-  renderCart();
- }
- if(e.target.dataset.plus!==undefined){
-  cart[Number(e.target.dataset.plus)].quantity++;
-  renderCart();
- }
+if(e.target.dataset.minus!==undefined){
+const i=Number(e.target.dataset.minus);
+cart[i].quantity--;
+if(cart[i].quantity<=0)cart.splice(i,1);
+renderCart();
+}
+if(e.target.dataset.plus!==undefined){
+cart[Number(e.target.dataset.plus)].quantity++;
+renderCart();
+}
 };
 
 $("placeOrder").onclick=async()=>{
- const name=$("customerName").value.trim();
- const phone=$("customerPhone").value.trim();
- const table=Number($("table").value);
+const name=$("customerName").value.trim();
+const phone=$("customerPhone").value.trim();
+const table=Number($("table").value);
 
- if(!name||!table||!cart.length){
-  $("message").textContent="Enter your name, select table and add food.";
-  return;
- }
+if(!name||!table||!cart.length){
+$("message").textContent="Enter name, select table and add food.";
+return;
+}
 
- const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
- $("placeOrder").disabled=true;
- $("message").textContent="Placing order...";
+const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+$("placeOrder").disabled=true;
 
- try{
-  await addDoc(collection(db,"orders"),{
-   customerName:name,
-   customerPhone:phone,
-   table,
-   items:cart.map(x=>({...x})),
-   total,
-   status:"New",
-   createdAt:serverTimestamp()
-  });
-  cart=[];
-  renderCart();
-  $("customerName").value="";
-  $("customerPhone").value="";
-  $("message").textContent="Order placed successfully!";
- }catch(e){
-  $("message").textContent="Order error: "+e.message;
- }
- $("placeOrder").disabled=false;
+try{
+await addDoc(collection(db,"orders"),{
+customerName:name,
+customerPhone:phone,
+table,
+items:cart.map(x=>({...x})),
+total,
+status:"New",
+createdAt:serverTimestamp()
+});
+
+cart=[];
+renderCart();
+$("customerName").value="";
+$("customerPhone").value="";
+$("message").textContent="Order placed successfully!";
+}catch(e){
+$("message").textContent="Error: "+e.message;
+}
+$("placeOrder").disabled=false;
 };
 
 $("loginBtn").onclick=async()=>{
- try{
-  await signInWithEmailAndPassword(
-   auth,$("adminEmail").value.trim(),$("adminPassword").value
-  );
-  $("loginMessage").textContent="Login successful";
- }catch(e){
-  $("loginMessage").textContent="Login failed: "+e.message;
- }
+try{
+const email=$("adminEmail").value.trim().toLowerCase();
+if(email!==ADMIN_EMAIL.toLowerCase()){
+$("loginMessage").textContent="Unauthorized email.";
+return;
+}
+await signInWithEmailAndPassword(
+auth,email,$("adminPassword").value
+);
+$("loginMessage").textContent="Login successful.";
+}catch(e){
+$("loginMessage").textContent="Login failed: "+e.message;
+}
 };
 
-onAuthStateChanged(auth,user=>{
- if(user){
-  if(user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
-   $("loginMessage").textContent="This account is not authorized as admin.";
-   signOut(auth);
-   return;
-  }
-  show("dashboard");
-  $("adminName").textContent="Admin: "+user.email;
-  listenMenu();
-  listenOrders();
-  listenCategories();
- }else{
-  if(stopMenu){stopMenu();stopMenu=null;}
-  if(stopOrders){stopOrders();stopOrders=null;}
-  if(stopCategories){stopCategories();stopCategories=null;}
-  show("customer");
- }
+onAuthStateChanged(auth,async user=>{
+if(user){
+if(user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+await signOut(auth);
+$("loginMessage").textContent="Unauthorized account.";
+return;
+}
+show("dashboard");
+$("adminName").textContent="Admin: "+user.email;
+
+try{
+await initializeMenu();
+await initializeCategories();
+listenMenu();
+listenOrders();
+listenCategories();
+}catch(e){
+$("foodMessage").textContent="Firebase setup error: "+e.message;
+}
+}else{
+if(stopMenu){stopMenu();stopMenu=null;}
+if(stopOrders){stopOrders();stopOrders=null;}
+if(stopCategories){stopCategories();stopCategories=null;}
+show("customer");
+}
 });
 
 $("logoutBtn").onclick=()=>signOut(auth);
 
 $("saveFood").onclick=async()=>{
- const name=$("foodName").value.trim();
- const price=Number($("foodPrice").value);
- const category=$("foodCategory").value.trim();
- const file=$("foodPhoto").files[0];
+const name=$("foodName").value.trim();
+const price=Number($("foodPrice").value);
+const category=$("foodCategory").value.trim();
+const file=$("foodPhoto").files[0];
 
- if(!name||price<=0||!category){
-  $("foodMessage").textContent="Enter name, valid price and category.";
-  return;
- }
-
- try{
-  let photo="";
-  if(editingId){
-   photo=foods.find(x=>x.id===editingId)?.photo||"";
-  }
-
-  if(file){
-   const path="menu/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   const upload=await uploadBytes(ref(storage,path),file);
-   photo=await getDownloadURL(upload.ref);
-  }
-
-  const data={name,price,category,photo,available:$("foodAvailable").checked};
-
-  if(editingId){
-   await updateDoc(doc(db,"menu",editingId),data);
-  }else{
-   await addDoc(collection(db,"menu"),data);
-  }
-
-  $("foodMessage").textContent="Item saved successfully!";
-  clearFoodForm();
- }catch(e){
-  $("foodMessage").textContent="Error: "+e.message;
- }
-};
-
-function clearFoodForm(){
- editingId=null;
- $("foodName").value="";
- $("foodPrice").value="";
- $("foodCategory").value="";
- $("foodPhoto").value="";
- $("foodAvailable").checked=true;
- $("saveFood").textContent="SAVE ITEM";
- $("cancelEdit").classList.add("hidden");
+if(!name||price<=0||!category){
+$("foodMessage").textContent="Enter valid name, price and category.";
+return;
 }
 
-$("cancelEdit").onclick=clearFoodForm;
+try{
+let photo=editingId?foods.find(f=>f.id===editingId)?.photo||"":"";
+
+if(file){
+const path="menu/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+const uploaded=await uploadBytes(ref(storage,path),file);
+photo=await getDownloadURL(uploaded.ref);
+}
+
+const data={
+name,price,category,photo,
+available:$("foodAvailable").checked
+};
+
+if(editingId){
+await updateDoc(doc(db,"menu",editingId),data);
+}else{
+await addDoc(collection(db,"menu"),data);
+}
+
+$("foodMessage").textContent="Food saved successfully!";
+clearForm();
+}catch(e){
+$("foodMessage").textContent="Error: "+e.message;
+}
+};
+
+function clearForm(){
+editingId=null;
+$("foodName").value="";
+$("foodPrice").value="";
+$("foodCategory").value="";
+$("foodPhoto").value="";
+$("foodAvailable").checked=true;
+$("saveFood").textContent="SAVE ITEM";
+$("cancelEdit").classList.add("hidden");
+}
+
+$("cancelEdit").onclick=clearForm;
 
 function renderAdminMenu(){
- $("adminMenu").innerHTML=foods.map(f=>`
- <div class="item">
- <span>${esc(f.name)}<br>₹${Number(f.price)}
- <br><small>${esc(f.category)} • ${f.available===false?"Unavailable":"Available"}</small></span>
- <span>
- <button data-edit="${esc(f.id)}">EDIT</button>
- <button class="red" data-delete="${esc(f.id)}">DELETE</button>
- <button class="green" data-toggle="${esc(f.id)}">${f.available===false?"ENABLE":"DISABLE"}</button>
- </span>
- </div>`).join("")||"No menu items yet.";
+$("adminMenu").innerHTML=foods.map(f=>`
+<div class="item">
+<span>${esc(f.name)}<br>₹${Number(f.price)}
+<br>${esc(f.category)}
+<br>${f.available===false?"Unavailable":"Available"}</span>
+<span>
+<button data-edit="${esc(f.id)}">EDIT</button>
+<button class="red" data-delete="${esc(f.id)}">DELETE</button>
+<button class="green" data-toggle="${esc(f.id)}">${f.available===false?"ENABLE":"DISABLE"}</button>
+</span>
+</div>`).join("")||"No items.";
 }
 
 $("adminMenu").onclick=async e=>{
- const id=e.target.dataset.edit||e.target.dataset.delete||e.target.dataset.toggle;
- if(!id)return;
- const f=foods.find(x=>x.id===id);
- if(!f)return;
+const id=e.target.dataset.edit||e.target.dataset.delete||e.target.dataset.toggle;
+if(!id)return;
+const f=foods.find(x=>x.id===id);
+if(!f)return;
 
- try{
-  if(e.target.dataset.edit){
-   editingId=id;
-   $("foodName").value=f.name;
-   $("foodPrice").value=f.price;
-   $("foodCategory").value=f.category;
-   $("foodAvailable").checked=f.available!==false;
-   $("saveFood").textContent="UPDATE ITEM";
-   $("cancelEdit").classList.remove("hidden");
-   window.scrollTo({top:0,behavior:"smooth"});
-  }
-  if(e.target.dataset.delete){
-   if(confirm("Delete "+f.name+"?")){
-    await deleteDoc(doc(db,"menu",id));
-   }
-  }
-  if(e.target.dataset.toggle){
-   await updateDoc(doc(db,"menu",id),{available:f.available===false});
-  }
- }catch(err){
-  alert(err.message);
- }
+try{
+if(e.target.dataset.edit){
+editingId=id;
+$("foodName").value=f.name;
+$("foodPrice").value=f.price;
+$("foodCategory").value=f.category;
+$("foodAvailable").checked=f.available!==false;
+$("saveFood").textContent="UPDATE ITEM";
+$("cancelEdit").classList.remove("hidden");
+window.scrollTo(0,0);
+}
+if(e.target.dataset.delete&&confirm("Delete "+f.name+"?")){
+await deleteDoc(doc(db,"menu",id));
+}
+if(e.target.dataset.toggle){
+await updateDoc(doc(db,"menu",id),{
+available:f.available===false
+});
+}
+}catch(e){alert(e.message);}
 };
 
-async function renderCategories(){
- $("categories").innerHTML=categories.map(c=>`
- <div class="item">
- <span>${esc(c)}</span>
- <button class="red" data-catdelete="${esc(c)}">DELETE</button>
- </div>`).join("");
+function renderCategories(){
+$("categories").innerHTML=categories.map(c=>`
+<div class="item">
+<span>${esc(c)}</span>
+<button class="red" data-catdelete="${esc(c)}">DELETE</button>
+</div>`).join("");
 }
 
 $("addCategory").onclick=async()=>{
- const c=$("newCategory").value.trim();
- if(!c)return;
- try{
-  const next=[...new Set([...categories,c])];
-  await setDoc(doc(db,"settings","categories"),{items:next});
-  $("newCategory").value="";
- }catch(e){alert(e.message);}
+const c=$("newCategory").value.trim();
+if(!c)return;
+try{
+await setDoc(doc(db,"settings","categories"),{
+items:[...new Set([...categories,c])]
+});
+$("newCategory").value="";
+}catch(e){alert(e.message);}
 };
 
 $("categories").onclick=async e=>{
- const c=e.target.dataset.catdelete;
- if(!c)return;
- if(foods.some(f=>f.category===c)){
-  alert("Delete or move all items in this category first.");
-  return;
- }
- try{
-  await setDoc(doc(db,"settings","categories"),{
-   items:categories.filter(x=>x!==c)
-  });
- }catch(e){alert(e.message);}
+const c=e.target.dataset.catdelete;
+if(!c)return;
+if(foods.some(f=>f.category===c)){
+alert("Move or delete items in this category first.");
+return;
+}
+await setDoc(doc(db,"settings","categories"),{
+items:categories.filter(x=>x!==c)
+});
 };
 
 function listenOrders(){
- if(stopOrders)return;
- stopOrders=onSnapshot(collection(db,"orders"),snap=>{
-  allOrders=snap.docs.map(d=>({id:d.id,...d.data()}));
-  allOrders.sort((a,b)=>
-   (b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)
-  );
-  renderOrders();
- });
+if(stopOrders)return;
+stopOrders=onSnapshot(collection(db,"orders"),snap=>{
+orders=snap.docs.map(d=>({id:d.id,...d.data()}));
+orders.sort((a,b)=>
+(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)
+);
+renderOrders();
+},e=>$("orders").textContent=e.message);
 }
 
 function renderOrders(){
- const today=new Date().toDateString();
- const todays=allOrders.filter(o=>
-  o.createdAt?.toDate?.().toDateString()===today
- );
- $("sales").textContent="Today's Sales: ₹"+
- todays.reduce((s,o)=>s+(Number(o.total)||0),0);
- $("orderCount").textContent="Total Orders: "+allOrders.length;
+const today=new Date().toDateString();
+const todayOrders=orders.filter(o=>
+o.createdAt?.toDate?.().toDateString()===today
+);
 
- $("orders").innerHTML=allOrders.map(o=>`
- <div class="card">
- <h3>Table ${esc(o.table)}</h3>
- <p>Customer: ${esc(o.customerName)}</p>
- <p>Phone: ${esc(o.customerPhone)}</p>
- ${(o.items||[]).map(x=>`
- <p>${esc(x.name)} × ${esc(x.quantity)} — ₹${Number(x.price)*Number(x.quantity)}</p>
- `).join("")}
- <h3>Total: ₹${Number(o.total)||0}</h3>
- <p>Status: ${esc(o.status)}</p>
- ${o.status==="New"?`<button data-order="${esc(o.id)}" data-status="Accepted">ACCEPT</button>`:""}
- ${o.status!=="Completed"?`<button class="green" data-order="${esc(o.id)}" data-status="Completed">COMPLETE</button>`:""}
- </div>`).join("")||"<div class='card'>No orders yet.</div>";
+$("sales").textContent="Today's Sales: ₹"+
+todayOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
+$("orderCount").textContent="Total Orders: "+orders.length;
+
+$("orders").innerHTML=orders.map(o=>`
+<div class="card">
+<h3>Table ${esc(o.table)}</h3>
+<p>Customer: ${esc(o.customerName)}</p>
+<p>Phone: ${esc(o.customerPhone)}</p>
+${(o.items||[]).map(x=>`
+<p>${esc(x.name)} × ${esc(x.quantity)} — ₹${Number(x.price)*Number(x.quantity)}</p>
+`).join("")}
+<h3>Total: ₹${Number(o.total)||0}</h3>
+<p>Status: ${esc(o.status)}</p>
+${o.status==="New"?`<button data-order="${esc(o.id)}" data-status="Accepted">ACCEPT</button>`:""}
+${o.status!=="Completed"?`<button class="green" data-order="${esc(o.id)}" data-status="Completed">COMPLETE</button>`:""}
+</div>`).join("")||"No orders yet.";
 }
 
 $("orders").onclick=async e=>{
- const id=e.target.dataset.order;
- const status=e.target.dataset.status;
- if(!id||!status)return;
- try{
-  await updateDoc(doc(db,"orders",id),{status});
- }catch(err){alert(err.message);}
+const id=e.target.dataset.order;
+const status=e.target.dataset.status;
+if(!id||!status)return;
+try{
+await updateDoc(doc(db,"orders",id),{status});
+}catch(e){alert(e.message);}
 };
 
 listenMenu();
+
 </script>
 </body>
 </html>
