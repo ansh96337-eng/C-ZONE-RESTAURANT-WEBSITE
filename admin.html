@@ -1,1 +1,286 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C ZONE RESTURANT - Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:white;font-family:Arial,sans-serif;padding:18px}
+.container{max-width:850px;margin:auto}
+h1{color:#ffb52e}
+.card{background:#1d1f24;padding:18px;border-radius:14px;margin:15px 0}
+input,select,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:8px;font-size:15px}
+input,select{background:#30333a;color:white}
+button{background:#ffb52e;color:#171717;font-weight:bold;cursor:pointer}
+.danger{background:#d94343;color:white}
+.secondary{background:#444a55;color:white}
+.item,.order{background:#292c32;padding:13px;border-radius:10px;margin:10px 0}
+.smallbtn{width:auto;padding:9px 13px;margin-right:5px}
+.hidden{display:none}
+.muted{color:#aaa;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>C ZONE RESTURANT</h1>
+<p class="muted">ADMIN MANAGEMENT PANEL</p>
+
+<div id="loginBox" class="card">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">LOGIN</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<h2>Welcome Admin</h2>
+<button id="logoutBtn" class="danger">Logout</button>
+</div>
+
+<div class="card">
+<h2>Add Food Item</h2>
+<input id="foodName" placeholder="Food Name">
+<input id="foodPrice" type="number" min="0" placeholder="Price">
+<input id="foodCategory" placeholder="Category (e.g. Pizza)">
+<input id="foodPhoto" placeholder="Photo URL (optional)">
+<button id="addFoodBtn">ADD FOOD</button>
+<p id="foodMsg"></p>
+</div>
+
+<div class="card">
+<h2>Manage Categories</h2>
+<input id="newCategory" placeholder="New Category Name">
+<button id="addCategoryBtn">ADD CATEGORY</button>
+<div id="categoryList"></div>
+</div>
+
+<div class="card">
+<h2>Menu Items</h2>
+<div id="menuList">Loading menu...</div>
+</div>
+
+<div class="card">
+<h2>Customer Orders</h2>
+<div id="ordersList">Loading orders...</div>
+</div>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth, signInWithEmailAndPassword,
+ onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ getFirestore, collection, addDoc, getDocs,
+ doc, deleteDoc, updateDoc, setDoc, getDoc,
+ onSnapshot, query, orderBy
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyB_uKJpey-fu-hwgLT9dmxEo4qJ-eQNKo4",
+ authDomain: "c-zone-resturant.firebaseapp.com",
+ projectId: "c-zone-resturant",
+ storageBucket: "c-zone-resturant.firebasestorage.app",
+ messagingSenderId: "132097193250",
+ appId: "1:132097193250:web:58f5fede8603ef7263217b",
+ measurementId: "G-455B17T0XY"
+};
+
+const ADMIN_EMAIL = "karansingh00018000@gmail.com";
+const ADMIN_UID = "dxjdEa5yyeSzEKK4w2jKHY4JbDA3";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+$("loginBtn").onclick = async () => {
+ const email = $("email").value.trim();
+ const password = $("password").value;
+ $("loginMsg").textContent = "Logging in...";
+ try {
+  await signInWithEmailAndPassword(auth,email,password);
+ } catch(e) {
+  $("loginMsg").textContent = "Login failed: " + e.message;
+ }
+};
+
+onAuthStateChanged(auth, user => {
+ if(user && user.email === ADMIN_EMAIL && user.uid === ADMIN_UID){
+  $("loginBox").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  loadMenu();
+  loadCategories();
+  loadOrders();
+ } else {
+  $("dashboard").classList.add("hidden");
+  $("loginBox").classList.remove("hidden");
+  if(user) signOut(auth);
+ }
+});
+
+$("logoutBtn").onclick = () => signOut(auth);
+
+$("addFoodBtn").onclick = async () => {
+ const name = $("foodName").value.trim();
+ const price = Number($("foodPrice").value);
+ const category = $("foodCategory").value.trim();
+ const photo = $("foodPhoto").value.trim();
+
+ if(!name || !category || $("foodPrice").value === "" ||
+    !Number.isFinite(price) || price < 0){
+  $("foodMsg").textContent = "Please enter valid food details.";
+  return;
+ }
+
+ try {
+  await addDoc(collection(db,"menu"),{
+   name, price, category, photo, available:true
+  });
+  $("foodName").value = "";
+  $("foodPrice").value = "";
+  $("foodCategory").value = "";
+  $("foodPhoto").value = "";
+  $("foodMsg").textContent = "Food added successfully!";
+ } catch(e) {
+  $("foodMsg").textContent = "Error: " + e.message;
+ }
+};
+
+async function loadMenu(){
+ onSnapshot(collection(db,"menu"), snap=>{
+  $("menuList").innerHTML = "";
+  if(snap.empty){
+   $("menuList").textContent = "No food items found.";
+   return;
+  }
+  snap.forEach(d=>{
+   const f=d.data();
+   const div=document.createElement("div");
+   div.className="item";
+   div.innerHTML=`
+    <b>${safe(f.name)}</b><br>
+    ₹${safe(f.price)} | ${safe(f.category)}<br>
+    <span class="muted">${f.available===false?"Unavailable":"Available"}</span><br>
+    <button class="smallbtn edit">EDIT</button>
+    <button class="smallbtn danger delete">DELETE</button>
+   `;
+   div.querySelector(".edit").onclick=async()=>{
+    const name=prompt("Food name:",f.name||"");
+    if(name===null)return;
+    const price=prompt("Price:",f.price??0);
+    if(price===null)return;
+    const category=prompt("Category:",f.category||"");
+    if(category===null)return;
+    const photo=prompt("Photo URL:",f.photo||"");
+    if(photo===null)return;
+    if(!name.trim()||!category.trim()||price.trim()===""||
+       !Number.isFinite(Number(price))||Number(price)<0){
+     alert("Invalid details.");
+     return;
+    }
+    try{
+     await updateDoc(doc(db,"menu",d.id),{
+      name:name.trim(),price:Number(price),
+      category:category.trim(),photo:photo.trim()
+     });
+     alert("Food updated!");
+    }catch(e){alert(e.message)}
+   };
+   div.querySelector(".delete").onclick=async()=>{
+    if(confirm("Delete "+f.name+"?")){
+     try{await deleteDoc(doc(db,"menu",d.id))}
+     catch(e){alert(e.message)}
+    }
+   };
+   $("menuList").appendChild(div);
+  });
+ });
+}
+
+async function loadCategories(){
+ const ref=doc(db,"settings","categories");
+ onSnapshot(ref,snap=>{
+  const items=snap.exists()?(snap.data().items||[]):[];
+  $("categoryList").innerHTML=items.length
+   ?items.map(x=>`<div class="item">${safe(x)}</div>`).join("")
+   :"No categories added.";
+ });
+}
+
+$("addCategoryBtn").onclick=async()=>{
+ const name=$("newCategory").value.trim();
+ if(!name){alert("Enter category name");return}
+ try{
+  const ref=doc(db,"settings","categories");
+  const snap=await getDoc(ref);
+  const items=snap.exists()?(snap.data().items||[]):[];
+  if(items.some(x=>String(x).toLowerCase()===name.toLowerCase())){
+   alert("Category already exists");return;
+  }
+  await setDoc(ref,{items:[...items,name]});
+  $("newCategory").value="";
+  alert("Category added!");
+ }catch(e){alert(e.message)}
+};
+
+function loadOrders(){
+ const q=query(collection(db,"orders"),orderBy("createdAt","desc"));
+ onSnapshot(q,snap=>{
+  $("ordersList").innerHTML="";
+  if(snap.empty){
+   $("ordersList").textContent="No orders yet.";
+   return;
+  }
+  snap.forEach(d=>{
+   const o=d.data();
+   const div=document.createElement("div");
+   div.className="order";
+   const items=Array.isArray(o.items)?o.items:[];
+   div.innerHTML=`
+    <b>Order ID:</b> ${safe(d.id)}<br>
+    <b>Customer:</b> ${safe(o.customerName)}<br>
+    <b>Phone:</b> ${safe(o.customerPhone)}<br>
+    <b>Table:</b> ${safe(o.table)}<br>
+    <b>Items:</b><br>
+    ${items.map(i=>`${safe(i.name)} × ${safe(i.quantity)}`).join("<br>")}
+    <br><b>Total:</b> ₹${safe(o.total)}<br>
+    <b>Status:</b> ${safe(o.status)}<br>
+    <select class="status">
+     <option ${o.status==="New"?"selected":""}>New</option>
+     <option ${o.status==="Accepted"?"selected":""}>Accepted</option>
+     <option ${o.status==="Completed"?"selected":""}>Completed</option>
+    </select>
+    <button class="smallbtn update">UPDATE STATUS</button>
+   `;
+   div.querySelector(".update").onclick=async()=>{
+    const status=div.querySelector(".status").value;
+    try{
+     await updateDoc(doc(db,"orders",d.id),{status});
+     alert("Order status updated!");
+    }catch(e){alert(e.message)}
+   };
+   $("ordersList").appendChild(div);
+  });
+ });
+}
+</script>
+</body>
+</html>
+
